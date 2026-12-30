@@ -4,7 +4,7 @@ use crate::state::AppState;
 #[tauri::command]
 pub async fn list_volumes(state: tauri::State<'_, AppState>) -> Result<VolumeListResponse, String> {
     state
-        .docker()
+        .docker()?
         .list_volumes(None::<bollard::query_parameters::ListVolumesOptions>)
         .await
         .map_err(|e| e.to_string())
@@ -16,7 +16,7 @@ pub async fn inspect_volume(
     name: String,
 ) -> Result<Volume, String> {
     state
-        .docker()
+        .docker()?
         .inspect_volume(&name)
         .await
         .map_err(|e| e.to_string())

@@ -17,7 +17,7 @@ pub async fn list_images(state: tauri::State<'_, AppState>) -> Result<Vec<ImageS
     });
 
     state
-        .docker()
+        .docker()?
         .list_images(options)
         .await
         .map_err(|e| e.to_string())
@@ -29,7 +29,7 @@ pub async fn image_info(
     name: String,
 ) -> Result<ImageInspect, String> {
     state
-        .docker()
+        .docker()?
         .inspect_image(&name, None::<InspectImageOptions>)
         .await
         .map_err(|e| e.to_string())
@@ -41,7 +41,7 @@ pub async fn image_history(
     name: String,
 ) -> Result<Vec<ImageHistoryResponseItem>, String> {
     state
-        .docker()
+        .docker()?
         .image_history(&name)
         .await
         .map_err(|e| e.to_string())
@@ -61,7 +61,7 @@ pub async fn delete_image(
     });
 
     state
-        .docker()
+        .docker()?
         .remove_image(&image_name, remove_options, None)
         .await
         .map_err(|e| e.to_string())
@@ -83,7 +83,7 @@ pub async fn export_image(
     match file_result {
         Ok(mut file) => {
             // Proceed with writing to the file
-            let docker = state.docker();
+            let docker = state.docker()?;
             let mut stream = docker.export_image(&image_name, None::<bollard::query_parameters::ExportImageOptions>);
             while let Some(response) = stream.next().await {
                 file.write_all(&response.unwrap()).await.unwrap();

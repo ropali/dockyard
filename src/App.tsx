@@ -24,9 +24,9 @@ const App: React.FC = () => {
     const ping = (): void => {
         invoke("ping").then((_: unknown) => {
             // DO NOTHING
-        }).catch((e: Error) => {
-            console.log(e);
-            navigate("/error", {state: {message: "Docker API not reachable.\nMake sure Docker API is running at unix:///var/run/docker.sock"}});
+        }).catch((e: unknown) => {
+            const reason = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+            navigate("/error", {state: {message: `Docker API not reachable.\nMake sure Docker is running.\n\n${reason}`}});
         });
     }
 
@@ -60,7 +60,7 @@ const App: React.FC = () => {
                         <Route path="/volumes" element={<VolumesScreen/>}/>
                         <Route path="/networks" element={<NetworkScreen/>}/>
                         <Route path="/settings" element={<SettingsScreen/>}/>
-                        <Route path="/error" element={<ErrorScreen location={{state: {message: "An unexpected error occurred"}}}/>}/>
+                        <Route path="/error" element={<ErrorScreen/>}/>
                     </Routes>
                 </main>
             </div>

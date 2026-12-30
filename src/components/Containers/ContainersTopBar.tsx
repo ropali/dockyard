@@ -1,45 +1,39 @@
 import React from 'react';
-import {Search} from 'lucide-react';
+import {SearchField} from '../ui';
 
 interface ContainersTopBarProps {
     searchQuery: string;
     setSearchQuery: (query: string) => void;
+    filter: string;
     onFilterChange: (filter: string) => void;
-    onToggleComposeGroups?: () => void;
-    composeGroupsExpanded?: boolean;
-    hasComposeGroups?: boolean;
 }
 
-function ContainersTopBar({ 
-    searchQuery, 
-    setSearchQuery, 
-    onFilterChange, 
-    onToggleComposeGroups,
-    composeGroupsExpanded = false,
-    hasComposeGroups = false
+function ContainersTopBar({
+    searchQuery,
+    setSearchQuery,
+    filter,
+    onFilterChange,
 }: ContainersTopBarProps) {
     return (
-        <div className="flex flex-row items-center space-x-2 w-full overflow-hidden">
-            <div className="flex grow space-x-2">
-                <label className="input input-sm flex items-center gap-2 w-full">
-                    <input
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        type="text"
-                        className="grow w-full"
-                        placeholder="Search..."
-                    />
-                    <Search className="size-4 opacity-70" />
-                </label>
-
-                <select className="select select-sm w-32 shrink-0"
-                    onChange={(e) => { onFilterChange(e.target.value) }}
-                >
-                    <option defaultValue={"All"}>All</option>
-                    <option>Running</option>
-                    <option>Stopped</option>
-                </select>
+        <div className="flex flex-row items-center gap-2 w-full">
+            <div className="min-w-0 flex-1">
+                <SearchField
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    placeholder="Search containers"
+                    ariaLabel="Search containers"
+                />
             </div>
+            <select
+                className="form-select h-9 w-[112px] shrink-0"
+                aria-label="Filter containers"
+                value={filter}
+                onChange={(event) => onFilterChange(event.target.value)}
+            >
+                <option value="All">All</option>
+                <option value="Running">Running</option>
+                <option value="Stopped">Stopped</option>
+            </select>
         </div>
     );
 }

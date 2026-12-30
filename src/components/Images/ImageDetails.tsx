@@ -2,18 +2,21 @@ import {invoke} from '@tauri-apps/api/core';
 import React, {useEffect, useState} from 'react';
 import toast from '../../utils/toast';
 import {useImages} from "../../state/ImagesContext";
-import {Copy, Trash2, Upload} from 'lucide-react';
-import {copyToClipboard, formatSize} from '../../utils';
+import {Copy, Layers, Trash2, Upload} from 'lucide-react';
+import {copyToClipboard, formatDockerDate, formatSize} from '../../utils';
 import LogoScreen from '../LogoScreen';
 import JSONSyntaxHighlighter from "../JSONSyntaxHighlighter";
 import ImageHistory from "./ImageHistory";
 import Swal, {SweetAlertResult} from "sweetalert2";
+import {TabBar} from "../ui";
+
+type ImageTab = 'INSPECT' | 'HISTORY';
 
 function ImageDetails() {
     const {selectedImage, setSelectedImage, loadImages} = useImages();
-    const [activeTab, setActiveTab] = useState('INSPECT');
+    const [activeTab, setActiveTab] = useState<ImageTab>('INSPECT');
     const [info, setInfo] = useState("");
-    const [loadingButton, setLoadingButton] = useState(null); // State for loading animation
+    const [loadingButton, setLoadingButton] = useState<string | null>(null);
 
     useEffect(() => {
         if (selectedImage && activeTab === 'INSPECT') {
@@ -44,18 +47,19 @@ function ImageDetails() {
     const handleDelete = async (event: React.MouseEvent<HTMLButtonElement>): Promise<void> => {
         event.preventDefault();
         let result: SweetAlertResult = await Swal.fire({
-            title: 'Are you sure?',
+            title: 'Delete image?',
             showCancelButton: true,
-            confirmButtonText: 'Yes',
+            confirmButtonText: 'Delete',
+            cancelButtonText: 'Cancel',
             icon: 'warning',
             html: `
-            <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1">
-              <span class="font-bold">Force</span>
-              <input type="checkbox" checked="checked" class="checkbox" id="force-delete" />
+            <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1.5 text-left">
+              <span class="font-medium">Force</span>
+              <input type="checkbox" checked="checked" class="checkbox checkbox-sm" id="force-delete" />
             </label>
-            <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1">
-              <span class="font-bold">Prune</span>
-              <input type="checkbox" checked="checked" class="checkbox" id="prune"/>
+            <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1.5 text-left">
+              <span class="font-medium">Prune</span>
+              <input type="checkbox" checked="checked" class="checkbox checkbox-sm" id="prune"/>
             </label>
         `,
             focusConfirm: false,
@@ -65,10 +69,6 @@ function ImageDetails() {
                     (document.getElementById('prune') as HTMLInputElement).checked,
                 ];
             },
-            background: 'var(--color-base-200)',
-            customClass: {
-                popup: 'text-base-content',
-            },
         });
 
         if (result.isDenied || result.isDismissed) {
@@ -76,7 +76,6 @@ function ImageDetails() {
             return;
         }
 
-        //@ts-ignore
         setLoadingButton("delete-btn");
 
         invoke("delete_image", {
@@ -91,13 +90,10 @@ function ImageDetails() {
             toast.error(err);
         }).finally(() => {
             setLoadingButton(null);
-
         });
-
     };
 
     const exportImage = () => {
-        //@ts-ignore
         setLoadingButton("export-btn");
 
         invoke("export_image", {imageName: selectedImage?.getName()}).then((res) => {
@@ -111,63 +107,93 @@ function ImageDetails() {
 
 
     if (selectedImage == null) {
-        return <LogoScreen message={"Select an image to see more details"}/>;
+        return (
+            <LogoScreen
+                icon={<Layers className="size-7"/>}
+                message="Select an image"
+                hint="Choose an image from the list to inspect its configuration and layer history."
+            />
+        );
     }
 
+    const name = selectedImage.getName();
+    const isExporting = loadingButton === 'export-btn';
+    const isDeleting = loadingButton === 'delete-btn';
+
     return (
-        <>
-            <div className="dark p-4 bg-base-100 shadow-xs rounded-md h-full overflow-x-hidden flex flex-col">
-                <div className="flex items-center">
-                    <h1 className="text-lg font-bold mr-2">{selectedImage?.getName()}</h1>
-                    <button className="rounded" onClick={() => copyToClipboard(selectedImage?.getName())}
-                            title="Copy Image Name">
-                        <Copy className="size-4 text-base-content/60"/>
-                    </button>
-                    <p className="ml-auto text-sm ">Size: {formatSize(selectedImage.Size)}</p>
-                </div>
-                <div className="flex items-center mb-4">
-                    <p className="text-sm text mr-2">{selectedImage.getShortId()}</p>
-                    <button className="rounded" onClick={() => copyToClipboard(selectedImage.Id)} title="Copy full ID">
-                        <Copy className="size-4 text-base-content/60"/>
-                    </button>
-                </div>
-                <div className="flex mb-4">
-                    <div className="tooltip tooltip-bottom z-10" data-tip="Export">
+        <div className="flex h-full min-w-0 flex-col">
+            <header className="px-6 pt-5">
+                <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                            <h1 className="truncate font-display text-xl font-medium tracking-tight text-base-content" title={name}>
+                                {name}
+                            </h1>
+                            <button
+                                type="button"
+                                className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-base-content/35 transition hover:bg-base-200 hover:text-base-content"
+                                onClick={() => copyToClipboard(name)}
+                                aria-label="Copy image name"
+                                title="Copy image name"
+                            >
+                                <Copy className="size-4"/>
+                            </button>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-base-content/45">
+                            <span className="inline-flex items-center gap-1 font-mono">
+                                {selectedImage.getShortId()}
+                                <button
+                                    type="button"
+                                    className="inline-flex size-5 items-center justify-center rounded text-base-content/35 transition hover:bg-base-200 hover:text-base-content"
+                                    onClick={() => copyToClipboard(selectedImage.Id)}
+                                    aria-label="Copy full image ID"
+                                    title="Copy full ID"
+                                >
+                                    <Copy className="size-3.5"/>
+                                </button>
+                            </span>
+                            <span>{formatSize(selectedImage.Size)}</span>
+                            <span>Created {formatDockerDate(selectedImage.Created)}</span>
+                        </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
                         <button
-                            className="btn btn-square btn-sm mr-3"
+                            type="button"
+                            className="inline-flex h-9 items-center gap-2 rounded-lg border border-base-300 bg-base-100 px-3 text-sm font-medium text-base-content/75 transition hover:bg-base-200 hover:text-base-content active:translate-y-px disabled:opacity-50"
                             onClick={exportImage}
-                            disabled={loadingButton == "export-btn"}
+                            disabled={isExporting || isDeleting}
                         >
-                            {loadingButton == "export-btn" ? <span className="loading loading-bars loading-xs"></span> :
-                                <Upload className="size-5"/>}
+                            {isExporting ? <span className="loading loading-spinner loading-xs"/> : <Upload className="size-4"/>}
+                            Export
                         </button>
-                    </div>
-
-                    <div className="tooltip tooltip-bottom" data-tip="Delete">
                         <button
-                            className="btn btn-square btn-sm hover:btn-error mr-3"
+                            type="button"
+                            className="inline-flex h-9 items-center gap-2 rounded-lg border border-base-300 bg-base-100 px-3 text-sm font-medium text-base-content/75 transition hover:border-error/30 hover:bg-error/10 hover:text-error active:translate-y-px disabled:opacity-50"
                             onClick={handleDelete}
-                            disabled={loadingButton == "delete-btn"}
+                            disabled={isExporting || isDeleting}
                         >
-                            {loadingButton == "delete-btn" ? <span className="loading loading-bars loading-xs"></span> :
-                                <Trash2 className="size-5"/>}
-
+                            {isDeleting ? <span className="loading loading-spinner loading-xs"/> : <Trash2 className="size-4"/>}
+                            Delete
                         </button>
                     </div>
                 </div>
-                <div className="flex mb-4 border-b border-base-300">
-                    <button className={`mr-4 pb-2 ${activeTab === 'INSPECT' ? 'border-b-2 border-base-content' : ''}`}
-                            onClick={() => setActiveTab('INSPECT')}>INSPECT
-                    </button>
-                    <button className={`pb-2 mr-4 ${activeTab === 'HISTORY' ? 'border-b-2 border-base-content' : ''}`}
-                            onClick={() => setActiveTab('HISTORY')}>HISTORY
-                    </button>
+
+                <div className="mt-4 -mx-6 px-6">
+                    <TabBar
+                        tabs={[
+                            {id: 'INSPECT', label: 'Inspect'},
+                            {id: 'HISTORY', label: 'History'},
+                        ]}
+                        active={activeTab}
+                        onChange={setActiveTab}
+                    />
                 </div>
-                <div className="flex-1 overflow-auto text-black p-2 rounded">
-                    {renderContent()}
-                </div>
+            </header>
+            <div className="pane-body pt-5">
+                {renderContent()}
             </div>
-        </>
+        </div>
     );
 }
 

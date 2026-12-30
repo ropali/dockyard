@@ -1,6 +1,4 @@
 import Swal from 'sweetalert2';
-import 'sweetalert2/dist/sweetalert2.min.css';
-import '@sweetalert2/theme-dark/dark.css';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 type ToastLibrary = 'sweetalert2' | 'react-toast';
@@ -37,7 +35,7 @@ const toast = (() => {
                     // Thi s is the workaround to change the text color
                     // on Windows system as the text color was not working
                     // properly for light themes
-                    const toastContent = toast.querySelector('.swal2-html-container');
+                    const toastContent = toast.querySelector('.swal2-html-container') as HTMLElement | null;
                     if (toastContent) {
                         toastContent.style.color = 'inherit';
                     }

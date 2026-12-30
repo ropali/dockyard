@@ -1,9 +1,12 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import {Box} from 'lucide-react';
 import ContainersTopBar from './ContainersTopBar';
 import ContainerCard from './ContainerCard';
 import ComposeContainerGroup from './ComposeContainerGroup';
 import { useContainers } from '../../state/ContainerContext';
 import { groupContainersByComposeProject } from '../../utils/docker-compose';
+import { PaneTitle } from '../ui';
+import LogoScreen from '../LogoScreen';
 
 enum ContainerFilterType {
     All = 'All',
@@ -45,9 +48,9 @@ const ContainersList = () => {
 
     if (error) {
         return (
-            <div className="h-full flex flex-col items-center justify-center text-error">
-                <p>Error loading containers: {error}</p>
-                <button className="btn btn-primary mt-4" onClick={loadContainers}>
+            <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+                <p className="text-sm text-error">Error loading containers: {error}</p>
+                <button className="btn btn-primary btn-sm h-9" onClick={loadContainers}>
                     Retry
                 </button>
             </div>
@@ -55,22 +58,33 @@ const ContainersList = () => {
     }
 
     return (
-        <div className="h-full flex flex-col">
-            <ContainersTopBar
-                searchQuery={searchQuery}
-                setSearchQuery={setSearchQuery}
-                onFilterChange={(value) => setContainerFilter(value as ContainerFilterType)}
-            />
-            <div className="flex-1 overflow-y-auto mt-2">
+        <div className="flex h-full flex-col">
+            <header className="px-4 pb-3 pt-4">
+                <div className="mb-3">
+                    <PaneTitle title="Containers" count={containers.length} />
+                </div>
+                <ContainersTopBar
+                    searchQuery={searchQuery}
+                    setSearchQuery={setSearchQuery}
+                    filter={containerFilter}
+                    onFilterChange={(value) => setContainerFilter(value as ContainerFilterType)}
+                />
+            </header>
+            <div className="flex-1 overflow-y-auto px-3 pb-3">
                 {isLoading && containers.length === 0 ? (
-                    <div className="flex items-center justify-center h-full">
-                        <div className="loading loading-spinner loading-lg"></div>
+                    <div className="flex h-full items-center justify-center">
+                        <span className="loading loading-spinner loading-md text-primary"></span>
                     </div>
                 ) : filteredContainers.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-base-content/60">
-                        <p>No containers found</p>
-                        {searchQuery && <p className="mt-2">Try adjusting your search or filter</p>}
-                    </div>
+                    <LogoScreen
+                        icon={<Box className="size-6" />}
+                        message="No containers found"
+                        hint={
+                            searchQuery || containerFilter !== ContainerFilterType.All
+                                ? 'Try a different search or filter.'
+                                : 'Start a container and it will appear here.'
+                        }
+                    />
                 ) : (
                     <div>
                         {/* Docker Compose Groups */}
@@ -82,7 +96,7 @@ const ContainersList = () => {
                                 selectedContainer={selectedContainer}
                             />
                         ))}
-                        
+
                         {/* Standalone Containers */}
                         {standaloneContainers.length > 0 && (
                             <div className="space-y-2">

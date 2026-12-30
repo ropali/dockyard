@@ -11,7 +11,7 @@ const VolumeAttachedContainers = () => {
 
     const [containerList, setContainerList] = useState<Container[]>([])
 
-    const { containers, loadContainers } = useContainers()
+    const { containers, loadContainers, isLoading } = useContainers()
 
 
     function filterContainersByVolume() {
@@ -43,31 +43,46 @@ const VolumeAttachedContainers = () => {
         }
     }, [selectedVolume, containers, loadContainers]);
 
+    if (isLoading && containers.length === 0) {
+        return (
+            <div className="flex justify-center py-12">
+                <span className="loading loading-spinner loading-md text-primary"></span>
+            </div>
+        );
+    }
 
+    if (containerList.length === 0) {
+        return (
+            <div className="flex justify-center py-12 text-sm text-base-content/45">
+                No containers are attached to this volume.
+            </div>
+        );
+    }
 
     return (
         <div className="overflow-x-auto h-full">
-            <table className="table table-sm w-full">
+            <table className="data-table table-fixed">
                 <thead>
                     <tr>
-                        <th>#</th>
-                        <th>Name</th>
-                        <th>Id</th>
-                        <th>Status</th>
+                        <th className="w-10">#</th>
+                        <th className="w-[30%]">Name</th>
+                        <th>ID</th>
+                        <th className="w-[26%]">Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     {containerList.map((container, idx) => (
-                        <tr key={idx + 1} className="hover:bg-gray-100">
-                            <td>{idx + 1}</td>
-                            <td className="whitespace-nowrap ">{container.Names[0].replace("/", "")}</td>
-                            <td className="max-w-md truncate" title={container.Id}>
+                        <tr key={idx + 1}>
+                            <td className="text-base-content/45">{idx + 1}</td>
+                            <td className="truncate font-medium text-base-content" title={container.Names[0]?.replace("/", "")}>
+                                {container.Names[0]?.replace("/", "")}
+                            </td>
+                            <td className="truncate font-mono" title={container.Id}>
                                 {container.Id}
                             </td>
-                            <td className="whitespace-nowrap ">{container.Status || 'N/A'}</td>
-
-
-
+                            <td className="truncate" title={container.Status || 'N/A'}>
+                                {container.Status || 'N/A'}
+                            </td>
                         </tr>
                     ))}
                 </tbody>

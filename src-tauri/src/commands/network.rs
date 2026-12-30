@@ -18,7 +18,7 @@ pub async fn inspect_network(
 ) -> Result<NetworkInspect, String> {
     let config = InspectNetworkOptions {
         verbose: true,
-        scope: Some("global".to_string()),
+        scope: None,
     };
     state
         .docker()?

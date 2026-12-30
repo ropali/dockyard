@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Container } from '../../models/Container';
 import { ComposeProject } from '../../utils/docker-compose';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Layers } from 'lucide-react';
 
 interface ComposeContainerGroupProps {
     project: ComposeProject;
@@ -15,92 +15,95 @@ const SmallContainerCard = ({ container, onClick, isSelected }: {
     onClick: () => void;
     isSelected: boolean;
 }) => {
-    const statusColor = !container.isRunning() ? 'bg-red-500' : 'bg-green-500';
-    const isComposeContainer = container.isDockerComposeContainer();
+    const isRunning = container.isRunning();
     const composeService = container.getDockerComposeService();
+    const firstPort = container.Ports?.find((port) => port.PublicPort && port.PublicPort > 0);
+    const statusLabel = container.Status?.split(' ')[0] || (isRunning ? 'Up' : 'Exited');
 
     return (
-        <div
-            className={
-                `p-1.5 bg-base-100 shadow-xs rounded-md hover:shadow-md transition-shadow duration-300 cursor-pointer mb-1.5 relative 
-                ${isSelected ? 'border-l-2 border-base-content' : ''}`
-            }
+        <button
+            type="button"
+            className="list-card group p-2.5"
+            data-selected={isSelected}
+            aria-pressed={isSelected}
             onClick={onClick}
         >
-            <div className="flex items-center mb-1">
-                <div className={`w-2 h-2 rounded-full ${statusColor} mr-1.5`}></div>
-                <div className="flex-1">
-                    <h1 className="text-xs font-semibold">{container.getName()}</h1>
-                    {isComposeContainer && composeService && (
-                        <p className="text-xs text-blue-600 font-medium">{composeService}</p>
-                    )}
+            <div className="flex items-start gap-2.5 pr-4">
+                <span
+                    className={`mt-1.5 size-1.5 shrink-0 rounded-full ${isRunning ? 'bg-success' : 'bg-base-content/25'}`}
+                    aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                        <span className="truncate text-[13px] font-medium text-base-content">
+                            {container.getName()}
+                        </span>
+                        {composeService && (
+                            <span className="shrink-0 text-[13px] text-primary">{composeService}</span>
+                        )}
+                    </div>
+                    <p className="mt-0.5 truncate text-[13px] text-base-content/45" title={container.Image}>
+                        {container.Image || container.getImageName()}
+                    </p>
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px] text-base-content/45">
+                        <span>{statusLabel}</span>
+                        {firstPort && (
+                            <span className="font-mono">
+                                {firstPort.PublicPort} → {firstPort.PrivatePort}
+                            </span>
+                        )}
+                    </div>
                 </div>
             </div>
-            <div className="mb-1 mr-3">
-                <p className="text-xs">
-                    <span className="font-medium">ID:</span> {container.Id.slice(0, 7)}
-                </p>
-                <p className="text-xs truncate" title={container.getImageName()}>
-                    <span className="font-medium">Image:</span> {container.getImageName()}
-                </p>
-            </div>
-            <div className="flex justify-between items-center">
-                <p className="text-xs">
-                    <span className="font-medium">Status:</span> {container.Status.split(' ')[0]}
-                </p>
-                {container.Ports && container.Ports.length > 0 && container.Ports[0].PublicPort && (
-                    <p className="text-xs">
-                        <span className="font-medium">Ports:</span> {container.Ports[0].PublicPort} &rarr; {container.Ports[0].PrivatePort}
-                    </p>
-                )}
-            </div>
-            <div className="absolute right-1.5 top-1/2 transform -translate-y-1/2">
-                <ChevronRight className="size-4 text-gray-500" />
-            </div>
-        </div>
+            <ChevronRight
+                className={`absolute right-2.5 top-1/2 size-4 -translate-y-1/2 transition-colors ${
+                    isSelected ? 'text-primary' : 'text-base-content/25 group-hover:text-base-content/60'
+                }`}
+            />
+        </button>
     );
 };
 
-const ComposeContainerGroup = ({ 
-    project, 
-    onContainerSelect, 
+const ComposeContainerGroup = ({
+    project,
+    onContainerSelect,
     selectedContainer
 }: ComposeContainerGroupProps) => {
     const [isExpanded, setIsExpanded] = useState(false);
 
     return (
-        <div className="mb-4">
-            <div 
-                className="p-2 bg-base-100 shadow-md rounded-lg hover:shadow-lg transition-shadow duration-300 cursor-pointer mb-2 relative"
+        <div className="mb-3">
+            <button
+                type="button"
+                className="list-card group"
+                aria-expanded={isExpanded}
                 onClick={() => setIsExpanded(!isExpanded)}
             >
-                <div className="flex items-center mb-1">
-                    <div className="w-3 h-3 rounded-full bg-blue-500 mr-2"></div>
-                    <h1 className="text-sm font-semibold">{project.name}</h1>
+                <div className="flex items-start gap-3 pr-5">
+                    <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
+                        <Layers className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                            <span className="truncate text-sm font-medium text-base-content">{project.name}</span>
+                            <span className="shrink-0 rounded-md border border-base-300 bg-base-200 px-1.5 py-0.5 text-[13px] text-base-content/50">
+                                Compose
+                            </span>
+                        </div>
+                        <p className="mt-1 text-[13px] text-base-content/45">
+                            {project.runningCount}/{project.totalCount} running · {project.containers.length} services
+                        </p>
+                    </div>
                 </div>
-                <div className="mb-1 mr-4">
-                    <p className="text-xs">
-                        <span className="font-medium">Project:</span> {project.name}
-                    </p>
-                    <p className="text-xs">
-                        <span className="font-medium">Status:</span> {project.runningCount}/{project.totalCount} containers running
-                    </p>
-                </div>
-                <div className="flex justify-between items-center">
-                    <p className="text-xs">
-                        <span className="font-medium">Type:</span> Docker Compose
-                    </p>
-                    <p className="text-xs">
-                        <span className="font-medium">Services:</span> {project.containers.length}
-                    </p>
-                </div>
-                <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
-                    <ChevronDown className={`size-5 text-gray-500 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                </div>
-            </div>
-            
+                <ChevronDown
+                    className={`absolute right-3 top-1/2 size-4 -translate-y-1/2 text-base-content/35 transition-transform ${
+                        isExpanded ? 'rotate-180' : ''
+                    }`}
+                />
+            </button>
+
             {isExpanded && (
-                <div className="space-y-1.5 ml-2">
+                <div className="ml-4 mt-2 space-y-1.5 border-l border-base-300 pl-2.5">
                     {project.containers.map((container) => (
                         <SmallContainerCard
                             key={container.Id}

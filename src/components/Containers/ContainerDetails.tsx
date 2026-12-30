@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { listen, Event } from '@tauri-apps/api/event';
 
 import LogsViewer from '../LogsViewer';
-import {CirclePlay, CircleStop, Ellipsis, Globe, RotateCw, Terminal, Trash2} from 'lucide-react';
+import { Box, CirclePlay, CircleStop, Copy, Ellipsis, Globe, RotateCw, Terminal, Trash2, Upload } from 'lucide-react';
 
 import { useContainers } from '../../state/ContainerContext';
 import LogoScreen from '../LogoScreen';
@@ -14,8 +14,8 @@ import Swal, { SweetAlertResult } from 'sweetalert2';
 import toast from '../../utils/toast';
 import ContainerProcesses from './ContainerProcesses';
 import ContainerEnvVars from './ContainerEnvVars';
-
-
+import { IconButton, StatusPill, TabBar } from '../ui';
+import { copyToClipboard } from '../../utils';
 
 
 type LoadingButtonType =
@@ -95,7 +95,6 @@ const ContainerDetails: React.FC = () => {
     invoke('fetch_container_info', { cId: selectedContainer.Id })
       .then((info) => {
         setInfo(info);
-        console.log('Fetched container info:', info);
       })
       .catch((error) => {
         console.error('Error fetching container info:', error);
@@ -117,18 +116,19 @@ const ContainerDetails: React.FC = () => {
   // @ts-ignore
   const deleteContainer = async () => {
     let result: SweetAlertResult<any> = await Swal.fire({
-      title: 'Are you sure?',
+      title: 'Delete container?',
       showCancelButton: true,
-      confirmButtonText: 'Yes',
+      confirmButtonText: 'Delete',
+      cancelButtonText: 'Cancel',
       icon: 'warning',
       html: `
-        <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1">
-          <span class="font-bold">Force</span>
-          <input type="checkbox" checked="checked" class="checkbox" id="force-delete" />
+        <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1.5 text-left">
+          <span class="font-medium">Force</span>
+          <input type="checkbox" checked="checked" class="checkbox checkbox-sm" id="force-delete" />
         </label>
-        <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1">
-          <span class="font-bold">Delete Volumes</span>
-          <input type="checkbox" checked="checked" class="checkbox" id="delete-vol"/>
+        <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1.5 text-left">
+          <span class="font-medium">Delete volumes</span>
+          <input type="checkbox" checked="checked" class="checkbox checkbox-sm" id="delete-vol"/>
         </label>
         `,
       focusConfirm: false,
@@ -137,10 +137,6 @@ const ContainerDetails: React.FC = () => {
           (document.getElementById('force-delete') as HTMLInputElement).checked,
           (document.getElementById('delete-vol') as HTMLInputElement).checked,
         ];
-      },
-      background: 'var(--color-base-200)',
-      customClass: {
-        popup: 'text-base-content',
       },
     });
 
@@ -231,186 +227,149 @@ const ContainerDetails: React.FC = () => {
   };
 
   if (selectedContainer == null) {
-    return <LogoScreen message={'Select a container to see more details'} />;
+    return (
+      <LogoScreen
+        icon={<Box className="size-7" />}
+        message="Select a container"
+        hint="Choose a container from the list to view logs, stats, processes and configuration."
+      />
+    );
   }
 
+  const statusLabel = selectedContainer.Status || (isContainerRunning ? 'Running' : 'Stopped');
+
   return (
-    <div className="dark p-4 bg-base-100 shadow-xs rounded-md h-full overflow-x-hidden flex flex-col">
-      <div className="flex items-center mb-4">
-        <ContainerNameWidget />
-
-        <p className="ml-auto text-sm text-gray-500">
-          Status: {selectedContainer.Status}
-        </p>
-      </div>
-      <div className="flex mb-4">
-        <div
-          className="tooltip tooltip-bottom"
-          data-tip="Web"
-        >
-          <button
-            className="btn btn-square btn-sm mr-3"
-            disabled={!isWeb() && !isContainerRunning}
-            onClick={() => containerOperation('web')}
-          >
-            {loadingButton === 'web' ? (
-              <span className="loading loading-bars loading-xs"></span>
-            ) : (
-              <Globe className="size-5" />
-            )}
-          </button>
-        </div>
-        <div
-          className="tooltip tooltip-bottom"
-          data-tip="Open Terminal"
-        >
-          <button
-            className="btn btn-square btn-sm mr-3"
-            disabled={!isContainerRunning}
-            onClick={() => containerOperation('exec')}
-          >
-            {loadingButton === 'exec' ? (
-              <span className="loading loading-bars loading-xs"></span>
-            ) : (
-              <Terminal className="size-5" />
-            )}
-          </button>
-        </div>
-
-        <div
-          className="tooltip tooltip-bottom"
-          data-tip={isContainerRunning ? 'Stop' : 'Start'}
-        >
-          {isContainerRunning ? (
-            <button
-              className="btn btn-square btn-sm mr-3"
-              onClick={() => containerOperation('stop')}
-            >
-              {loadingButton === 'stop' ? (
-                <span className="loading loading-bars loading-xs"></span>
-              ) : (
-                <CircleStop className="size-5" />
+    <div className="flex h-full min-w-0 flex-col">
+      <header className="px-6 pt-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <ContainerNameWidget />
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-base-content/45">
+              <StatusPill tone={isContainerRunning ? 'success' : 'muted'}>{statusLabel}</StatusPill>
+              <span className="inline-flex items-center gap-1 font-mono">
+                {selectedContainer.Id.slice(0, 7)}
+                <button
+                  type="button"
+                  className="inline-flex size-5 items-center justify-center rounded text-base-content/35 transition hover:bg-base-200 hover:text-base-content"
+                  aria-label="Copy container ID"
+                  title="Copy container ID"
+                  onClick={() => copyToClipboard(selectedContainer.Id)}
+                >
+                  <Copy className="size-3.5" />
+                </button>
+              </span>
+              {selectedContainer.Image && (
+                <span className="max-w-[240px] truncate" title={selectedContainer.Image}>
+                  {selectedContainer.Image}
+                </span>
               )}
-            </button>
-          ) : (
-            <button
-              className="btn btn-square btn-sm mr-3"
-              onClick={() => containerOperation('start')}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+            <IconButton
+              label="Open in browser"
+              disabled={!isWeb() || !isContainerRunning}
+              loading={loadingButton === 'web'}
+              onClick={() => containerOperation('web')}
             >
-              {loadingButton === 'start' ? (
-                <span className="loading loading-bars loading-xs"></span>
-              ) : (
-                <CirclePlay className="size-5" />
-              )}
-            </button>
-          )}
-        </div>
-
-        <div
-          className="tooltip tooltip-bottom"
-          data-tip="Restart"
-        >
-          <button
-            className="btn btn-square btn-sm mr-3"
-            disabled={!isContainerRunning}
-            onClick={() => containerOperation('restart')}
-          >
-            {loadingButton === 'restart' ? (
-              <span className="loading loading-bars loading-xs"></span>
-            ) : (
-              <RotateCw className="size-5" />
-            )}
-          </button>
-        </div>
-
-        <div
-          className="tooltip tooltip-bottom"
-          data-tip="Delete"
-        >
-          <button
-            className="btn btn-square btn-sm hover:btn-error mr-3"
-            onClick={() => deleteContainer()}
-          >
-            {loadingButton === 'delete' ? (
-              <span className="loading loading-bars loading-xs"></span>
-            ) : (
-              <Trash2 className="size-5" />
-            )}
-          </button>
-        </div>
-
-        <div className="dropdown dropdown-bottom">
-          {loadingButton === 'export' ? (
-            <button className="btn btn-square btn-sm mr-3">
-              <span className="loading loading-bars loading-xs"></span>
-            </button>
-          ) : (
-            <>
-              <div
-                tabIndex={0}
-                role="button"
-                className="btn btn-square btn-sm mr-3"
+              <Globe className="size-4" />
+            </IconButton>
+            <IconButton
+              label="Open terminal"
+              disabled={!isContainerRunning}
+              loading={loadingButton === 'exec'}
+              onClick={() => containerOperation('exec')}
+            >
+              <Terminal className="size-4" />
+            </IconButton>
+            {isContainerRunning ? (
+              <IconButton
+                label="Stop container"
+                variant="primary"
+                loading={loadingButton === 'stop'}
+                onClick={() => containerOperation('stop')}
               >
-                <Ellipsis className="size-5" />
+                <CircleStop className="size-4" />
+              </IconButton>
+            ) : (
+              <IconButton
+                label="Start container"
+                variant="primary"
+                loading={loadingButton === 'start'}
+                onClick={() => containerOperation('start')}
+              >
+                <CirclePlay className="size-4" />
+              </IconButton>
+            )}
+            <IconButton
+              label="Restart container"
+              disabled={!isContainerRunning}
+              loading={loadingButton === 'restart'}
+              onClick={() => containerOperation('restart')}
+            >
+              <RotateCw className="size-4" />
+            </IconButton>
+            <IconButton
+              label="Delete container"
+              variant="danger"
+              loading={loadingButton === 'delete'}
+              onClick={() => deleteContainer()}
+            >
+              <Trash2 className="size-4" />
+            </IconButton>
+
+            {loadingButton === 'export' ? (
+              <IconButton label="Exporting container" loading disabled />
+            ) : (
+              <div className="dropdown dropdown-end">
+                <div
+                  tabIndex={0}
+                  role="button"
+                  aria-label="More actions"
+                  className="icon-button"
+                >
+                  <Ellipsis className="size-4" />
+                </div>
+                <ul
+                  tabIndex={0}
+                  className="dropdown-content menu z-20 mt-2 w-48 rounded-lg border border-base-300 bg-base-100 p-1.5 text-sm shadow-lg"
+                >
+                  <li>
+                    <button
+                      type="button"
+                      className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-base-content hover:bg-base-200"
+                      onClick={() => {
+                        (document.activeElement as HTMLElement | null)?.blur();
+                        exportContainer();
+                      }}
+                    >
+                      <Upload className="size-4" />
+                      Export container
+                    </button>
+                  </li>
+                </ul>
               </div>
-
-              <ul
-                tabIndex={0}
-                className="dropdown-content menu bg-base-100 rounded-box z-[1] w-52 p-2 shadow"
-              >
-                <li>
-                  <a onClick={() => exportContainer()}>Export Container</a>
-                </li>
-              </ul>
-            </>
-          )}
+            )}
+          </div>
         </div>
-      </div>
-      <div className="flex mb-4 border-b border-base-300">
-        <button
-          className={`mr-4 pb-2 ${
-            activeTab === 'LOGS' ? 'border-b-2 border-base-content' : ''
-          }`}
-          onClick={() => setActiveTab('LOGS')}
-        >
-          LOGS
-        </button>
-        <button
-          className={`pb-2 mr-4 ${
-            activeTab === 'INFO' ? 'border-b-2 border-base-content' : ''
-          }`}
-          onClick={() => setActiveTab('INFO')}
-        >
-          INFO
-        </button>
-        <button
-          className={`mr-4 pb-2 ${
-            activeTab === 'STATS' ? 'border-b-2 border-base-content' : ''
-          }`}
-          onClick={() => setActiveTab('STATS')}
-        >
-          STATS
-        </button>
-        <button
-          className={`mr-4 pb-2 ${
-            activeTab === 'PROCESSES' ? 'border-b-2 border-base-content' : ''
-          }`}
-          onClick={() => setActiveTab('PROCESSES')}
-        >
-          PROCESSES
-        </button>
-        <button
-          className={`mr-4 pb-2 ${
-            activeTab === 'ENV_VARS' ? 'border-b-2 border-base-content' : ''
-          }`}
-          onClick={() => setActiveTab('ENV_VARS')}
-        >
-          ENV VARS
-        </button>
-      </div>
-      <div className="flex-1 overflow-auto text-black p-2 rounded">
-        {renderContent()}
-      </div>
+
+        <div className="mt-4 -mx-6 px-6">
+          <TabBar
+            tabs={[
+              { id: 'LOGS', label: 'Logs' },
+              { id: 'INFO', label: 'Inspect' },
+              { id: 'STATS', label: 'Stats' },
+              { id: 'PROCESSES', label: 'Processes' },
+              { id: 'ENV_VARS', label: 'Env vars' },
+            ]}
+            active={activeTab}
+            onChange={setActiveTab}
+          />
+        </div>
+      </header>
+
+      <div className="pane-body pt-5">{renderContent()}</div>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useId, useState} from 'react';
 import {capitalizeFirstLetter} from '../../utils';
 import {ALL_THEMES, DEFAULT_THEME, DOCKER_TERMINAL, Theme} from '../../constants';
 import {useSettings} from '../../state/SettingsContext';
@@ -6,6 +6,7 @@ import {getVersion} from '@tauri-apps/api/app';
 import {check, type Update} from '@tauri-apps/plugin-updater';
 import {relaunch} from '@tauri-apps/plugin-process';
 import {FaGithub} from 'react-icons/fa6';
+import {RefreshCw} from 'lucide-react';
 import Swal from 'sweetalert2';
 import {invoke} from '@tauri-apps/api/core';
 import {reteriveValue, storeValue} from '../../utils/storage';
@@ -31,6 +32,7 @@ const SettingsItem: React.FC<SettingsItemProps> = ({
     onChange,
 }) => {
     const [inputValue, setInputValue] = useState(value);
+    const inputId = useId();
 
     useEffect(() => {
         const loadStoredValue = async () => {
@@ -46,14 +48,8 @@ const SettingsItem: React.FC<SettingsItemProps> = ({
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const newValue = e.target.value;
-        console.log('SettingsItem input change:', { 
-            type, 
-            value: newValue, 
-            options: options || [] 
-        });
         setInputValue(newValue);
-        
-        // Add type guard to ensure we're passing a string
+
         if (typeof newValue === 'string') {
             onChange(newValue);
         } else {
@@ -72,7 +68,8 @@ const SettingsItem: React.FC<SettingsItemProps> = ({
             case 'select':
                 return (
                     <select
-                        className="select w-full max-w-xs"
+                        id={inputId}
+                        className="form-select"
                         value={inputValue}
                         onChange={handleInputChange}
                         onBlur={handleInputBlur}
@@ -85,12 +82,13 @@ const SettingsItem: React.FC<SettingsItemProps> = ({
                     </select>
                 );
             case 'toggle':
-                return <input type="checkbox" className="checkbox" />;
+                return <input id={inputId} type="checkbox" className="toggle toggle-sm" />;
             case 'input':
                 return (
                     <input
+                        id={inputId}
                         type="text"
-                        className="input w-full max-w-xs"
+                        className="input input-sm h-9 min-h-9 w-full rounded-lg border-base-300 bg-base-100 text-sm"
                         placeholder={placeholder}
                         value={inputValue}
                         onChange={handleInputChange}
@@ -98,39 +96,48 @@ const SettingsItem: React.FC<SettingsItemProps> = ({
                     />
                 );
             case 'range':
-                return (
-                    <>
-                        <input type="range" min={0} max={100} value={25} className="range" step={1} />
-                        <div className="flex w-full justify-between px-2 text-xs">
-                            {[...Array(5)].map((_, i) => <span key={i}>|</span>)}
-                        </div>
-                    </>
-                );
+                return <input id={inputId} type="range" min={0} max={100} value={25} className="range range-sm" step={1} />;
             case 'button':
-                return <button className="bg-red-500 text-white px-4 py-2 rounded">Restart Docker</button>;
+                return (
+                    <button type="button" className="btn btn-error btn-sm h-9 text-sm">
+                        Restart Docker
+                    </button>
+                );
             default:
                 return null;
         }
     };
 
+    if (type === 'toggle' || type === 'button') {
+        return (
+            <div className="flex items-center justify-between gap-6">
+                <label htmlFor={inputId} className="text-sm font-medium text-base-content">{label}</label>
+                {renderInput()}
+            </div>
+        );
+    }
+
     return (
-        <div className="mb-4 flex items-center">
-            <label className="font-medium w-1/3">{label}</label>
-            <div className="w-2/3">{renderInput()}</div>
+        <div className="flex items-center justify-between gap-6">
+            <label htmlFor={inputId} className="text-sm font-medium text-base-content">{label}</label>
+            <div className="w-64 max-w-[62%]">{renderInput()}</div>
         </div>
     );
 };
 
 interface SettingsGroupProps {
     title: string;
+    description?: string;
     children: React.ReactNode;
+    className?: string;
 }
 
-const SettingsGroup: React.FC<SettingsGroupProps> = ({ title, children }) => (
-    <div>
-        <h2 className="text-xl font-semibold mb-4">{title}</h2>
-        <div className="bg-base-200 rounded-lg p-6">{children}</div>
-    </div>
+const SettingsGroup: React.FC<SettingsGroupProps> = ({title, description, children, className = ''}) => (
+    <section className={`rounded-xl border border-base-300 bg-base-100 p-5 ${className}`}>
+        <h2 className="font-display text-base font-medium tracking-tight text-base-content">{title}</h2>
+        {description && <p className="mt-0.5 text-[13px] text-base-content/50">{description}</p>}
+        <div className="mt-4 space-y-4">{children}</div>
+    </section>
 );
 
 const installUpdate = async (update: Update) => {
@@ -157,9 +164,10 @@ const SettingsScreen = () => {
     const [theme, setTheme] = useState(DEFAULT_THEME);
     const [appVersion, setAppVersion] = useState<string | null>(null);
     const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
-    const { settings, setSettingsValue } = useSettings();
+    const {settings, setSettingsValue} = useSettings();
     const [terminal, setTerminal] = useState('');
     const [availableTerminals, setAvailableTerminals] = useState<string[]>([]);
+    const themeSelectId = useId();
 
     const changeTheme = useCallback(async (newTheme: string) => {
         setTheme(newTheme as Theme);
@@ -194,13 +202,11 @@ const SettingsScreen = () => {
             console.error(error);
             Swal.fire({
                 icon: 'error',
-                title: 'Oops...',
-                text: error.message ? error.message : 'Failed to automatically update. Please install the update manually.',
-                footer: '<a target="_blank" href="https://github.com/ropali/dockyard/releases/latest">Visit Latest Release Page</a>',
-                background: 'var(--color-base-200)',
-                customClass: {
-                    popup: 'text-base-content',
-                },
+                title: 'Update check failed',
+                text: error instanceof Error && error.message
+                    ? error.message
+                    : 'Failed to automatically update. Please install the update manually.',
+                footer: '<a target="_blank" href="https://github.com/ropali/dockyard/releases/latest">Visit the latest release</a>',
             });
         } finally {
             setIsCheckingUpdate(false);
@@ -209,8 +215,8 @@ const SettingsScreen = () => {
 
     const loadTerminal = useCallback(async () => {
         try {
-            const terminal = await reteriveValue(DOCKER_TERMINAL);
-            setTerminal(terminal as string);
+            const storedTerminal = await reteriveValue(DOCKER_TERMINAL);
+            setTerminal(storedTerminal as string);
         } catch (error) {
             console.error('Failed to load terminal:', error);
         }
@@ -227,7 +233,6 @@ const SettingsScreen = () => {
 
     const saveTerminal = useCallback(async (newTerminal: string) => {
         try {
-            console.log('Saving terminal:', newTerminal);
             await storeValue(DOCKER_TERMINAL, newTerminal);
             setTerminal(newTerminal);
         } catch (error) {
@@ -243,16 +248,31 @@ const SettingsScreen = () => {
     }, [getAppVersion, loadDefaultTheme, loadTerminal, loadAvailableTerminals]);
 
     return (
-        <div className="bg-base-100 p-8 h-screen w-full flex justify-center">
-            <div className="max-w-5xl w-full max-h-full overflow-y-auto">
-                <h1 className="text-3xl font-bold mb-8">Settings</h1>
-                <div className="grid grid-cols-2 gap-8">
-                    <SettingsGroup title="General">
-                        <div className="mb-4 flex items-center">
-                            <label className="font-medium w-1/3">Theme</label>
-                            <div className="w-2/3">
+        <div className="flex h-full w-full justify-center overflow-y-auto rounded-xl border border-base-300 bg-base-100 shadow-xs">
+            <div className="flex min-h-full w-full max-w-4xl flex-col px-8 py-8">
+                <header className="mb-7">
+                    <h1 className="font-display text-3xl font-medium tracking-tight text-base-content">Settings</h1>
+                    <p className="mt-1 text-sm text-base-content/50">
+                        Appearance, terminal and update preferences.
+                    </p>
+                </header>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                    <SettingsGroup title="Appearance" description="Choose how the interface looks.">
+                        <div className="flex items-center justify-between gap-6">
+                            <label htmlFor={themeSelectId} className="text-sm font-medium text-base-content">
+                                Theme
+                            </label>
+                            <div className="flex w-64 max-w-[62%] items-center gap-2">
+                                <div className="flex shrink-0 items-center gap-1" aria-hidden="true">
+                                    <span className="size-5 rounded-md border border-base-300 bg-base-200" />
+                                    <span className="size-5 rounded-md bg-primary" />
+                                    <span className="size-5 rounded-md bg-accent" />
+                                    <span className="size-5 rounded-md bg-secondary" />
+                                </div>
                                 <select
-                                    className="select w-full max-w-xs"
+                                    id={themeSelectId}
+                                    className="form-select min-w-0 flex-1"
                                     value={theme}
                                     onChange={(e) => changeTheme(e.target.value)}
                                 >
@@ -265,9 +285,10 @@ const SettingsScreen = () => {
                             </div>
                         </div>
                     </SettingsGroup>
-                    <SettingsGroup title="Docker">
+
+                    <SettingsGroup title="Docker" description="Set how Dockyard opens container terminals.">
                         <SettingsItem
-                            label="Terminal Program"
+                            label="Terminal"
                             type="select"
                             options={availableTerminals}
                             value={terminal}
@@ -275,30 +296,41 @@ const SettingsScreen = () => {
                             storageKey={DOCKER_TERMINAL}
                         />
                     </SettingsGroup>
-                    <SettingsGroup title="Updates">
-                        <div className="mb-4">
-                            {isCheckingUpdate ? (
-                                <span>Checking for updates...</span>
-                            ) : (
-                                <button className="btn btn-info" onClick={updater}>
-                                    Check for Updates
-                                </button>
-                            )}
+
+                    <SettingsGroup
+                        title="Updates"
+                        description="Check for a new version and install it automatically."
+                        className="md:col-span-2"
+                    >
+                        <div className="flex items-center justify-end gap-4">
+                            <button
+                                type="button"
+                                className="btn btn-primary h-9 min-h-9 shrink-0 gap-2 px-4 text-sm"
+                                onClick={updater}
+                                disabled={isCheckingUpdate}
+                            >
+                                {isCheckingUpdate ? (
+                                    <span className="loading loading-spinner loading-xs" />
+                                ) : (
+                                    <RefreshCw className="size-4" />
+                                )}
+                                {isCheckingUpdate ? 'Checking for updates' : 'Check for updates'}
+                            </button>
                         </div>
                     </SettingsGroup>
                 </div>
-                <footer className="mt-8 text-center text-sm text-gray-500 absolute bottom-0 left-0 right-0 py-5">
-                    <div className="flex justify-center items-center space-x-4">
-                        <span>Version: {appVersion}</span>
-                        <a
-                            href="https://github.com/ropali/dockyard"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center hover:text-blue-500"
-                        >
-                            <FaGithub className="size-6 text-base-content" />
-                        </a>
-                    </div>
+
+                <footer className="mt-auto flex items-center justify-between border-t border-base-300 pt-5 text-[13px] text-base-content/45">
+                    <span>Version {appVersion ?? '—'}</span>
+                    <a
+                        href="https://github.com/ropali/dockyard"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-base-content/55 transition hover:bg-base-200 hover:text-base-content"
+                    >
+                        <FaGithub className="size-4" />
+                        GitHub
+                    </a>
                 </footer>
             </div>
         </div>

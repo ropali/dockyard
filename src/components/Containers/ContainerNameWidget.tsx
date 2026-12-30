@@ -1,10 +1,8 @@
-import {CircleCheck, CircleX, SquarePen} from "lucide-react";
+import {Check, SquarePen, X} from "lucide-react";
 import React, {useState} from "react";
 import {invoke} from "@tauri-apps/api/core";
 import {useContainers} from "../../state/ContainerContext";
 import toast from "../../utils/toast";
-
-
 
 export default function ContainerNameWidget(): JSX.Element {
     const {selectedContainer, refreshSelectedContainer} = useContainers();
@@ -15,16 +13,19 @@ export default function ContainerNameWidget(): JSX.Element {
     );
 
     const handleNameUpdate = (): void => {
+        if (!selectedContainer) {
+            setIsEditingName(false);
+            return;
+        }
 
-        // If the new name is the same as the old name, do nothing
-        if (newContainerName === selectedContainer?.getName()) {
+        if (newContainerName.trim() === selectedContainer.getName() || !newContainerName.trim()) {
             setIsEditingName(false);
             return;
         }
 
         invoke('rename_container', {
-            name: selectedContainer?.getName(),
-            newName: newContainerName
+            name: selectedContainer.getName(),
+            newName: newContainerName.trim()
         })
             .then((res: unknown) => {
                 refreshSelectedContainer();
@@ -49,47 +50,58 @@ export default function ContainerNameWidget(): JSX.Element {
     };
 
     return (
-        <div className="flex items-center space-x-2">
+        <div className="flex min-w-0 items-center gap-1.5">
             {isEditingName ? (
-                <input
-                    type="text"
-                    value={newContainerName}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewContainerName(e.target.value)}
-                    className="text-lg font-bold bg-transparent border-b border-gray-300 focus:outline-hidden focus:border-gray-600"
-                    autoFocus
-                    onBlur={() => setTimeout(() => setIsEditingName(false), 100)}
-                />
-            ) : (
-                <h1 className="text-lg font-bold">
-                    {selectedContainer?.getName()}
-                </h1>
-            )}
-            {!isEditingName && (
-                <button
-                    className="p-1 text-gray-600 hover:text-base-content transition-colors duration-200 tooltip tooltip-bottom"
-                    data-tip="Edit Name"
-                    onClick={startEditing}
-                >
-                    <SquarePen className="size-4"/>
-                </button>
-            )}
-            {isEditingName && (
-                <div className="flex items-center space-x-2">
+                <>
+                    <input
+                        type="text"
+                        value={newContainerName}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewContainerName(e.target.value)}
+                        onKeyDown={(event) => {
+                            if (event.key === 'Enter') handleNameUpdate();
+                            if (event.key === 'Escape') cancelEditing();
+                        }}
+                        aria-label="Container name"
+                        className="h-8 w-64 max-w-full rounded-lg border border-primary bg-base-100 px-2.5 font-display text-lg font-medium tracking-tight text-base-content focus:outline-hidden"
+                        autoFocus
+                        onBlur={() => setTimeout(() => setIsEditingName(false), 100)}
+                    />
                     <button
-                        className="p-1 text-gray-600 hover:text-green-600 transition-colors duration-200 tooltip tooltip-bottom"
-                        data-tip="Save"
+                        type="button"
+                        className="inline-flex size-7 items-center justify-center rounded-md text-success transition hover:bg-success/10"
+                        aria-label="Save container name"
+                        title="Save"
+                        onMouseDown={(event) => event.preventDefault()}
                         onClick={handleNameUpdate}
                     >
-                        <CircleCheck className="size-4"/>
+                        <Check className="size-4" />
                     </button>
                     <button
-                        className="p-1 text-gray-600 hover:text-red-600 transition-colors duration-200 tooltip tooltip-bottom"
-                        data-tip="Cancel"
+                        type="button"
+                        className="inline-flex size-7 items-center justify-center rounded-md text-base-content/45 transition hover:bg-base-200 hover:text-base-content"
+                        aria-label="Cancel renaming"
+                        title="Cancel"
+                        onMouseDown={(event) => event.preventDefault()}
                         onClick={cancelEditing}
                     >
-                        <CircleX className="size-4"/>
+                        <X className="size-4" />
                     </button>
-                </div>
+                </>
+            ) : (
+                <>
+                    <h1 className="truncate font-display text-xl font-medium tracking-tight text-base-content">
+                        {selectedContainer?.getName()}
+                    </h1>
+                    <button
+                        type="button"
+                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-base-content/35 transition hover:bg-base-200 hover:text-base-content"
+                        aria-label="Rename container"
+                        title="Rename container"
+                        onClick={startEditing}
+                    >
+                        <SquarePen className="size-4" />
+                    </button>
+                </>
             )}
         </div>
     );

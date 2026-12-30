@@ -26,19 +26,20 @@ const App: React.FC = () => {
             // DO NOTHING
         }).catch((e: unknown) => {
             const reason = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
-            navigate("/error", {state: {message: `Docker API not reachable.\nMake sure Docker is running.\n\n${reason}`}});
+            navigate("/error", {state: {message: `Start Docker and make sure the socket is available.\n\n${reason}`}});
         });
     }
 
     useEffect(() => {
         loadTheme();
 
+        if (location.pathname === '/error') {
+            return;
+        }
+
         // Check if service is running at the time of page load
         ping();
-
-        if (location.pathname !== '/error') {
-            intervalRef.current = setInterval(ping, DOCKER_SERVICE_PING_INTERVAL);
-        }
+        intervalRef.current = setInterval(ping, DOCKER_SERVICE_PING_INTERVAL);
 
         return () => {
             if (intervalRef.current) {
@@ -50,10 +51,10 @@ const App: React.FC = () => {
     }, [settings?.theme, navigate, location.pathname]);
 
     return (
-        <div className="flex h-screen w-screen overflow-hidden bg-base-100">
+        <div className="flex h-screen w-screen overflow-hidden bg-base-200 text-base-content">
             <Sidebar />
-            <div className="flex-1 flex flex-col overflow-hidden">
-                <main className="flex p-5 bg-base-200 flex-1 overflow-hidden mb-2">
+            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                <main className="flex min-h-0 flex-1 overflow-hidden p-4">
                     <Routes>
                         <Route path="/" element={<ContainersScreen/>}/>
                         <Route path="/images" element={<ImagesScreen/>}/>

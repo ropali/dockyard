@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import {Check, Copy} from 'lucide-react';
 import { useContainers } from '../../state/ContainerContext';
+import {SearchField} from '../ui';
 
 interface EnvVars {
     [key: string]: string
@@ -49,7 +51,7 @@ const ContainerEnvVars = () => {
         const entries = Object.entries(envVars);
         if (!searchQuery) return entries;
 
-        return entries.filter(([key, value]) => 
+        return entries.filter(([key, value]) =>
             key.toLowerCase().includes(searchQuery.toLowerCase()) ||
             value.toLowerCase().includes(searchQuery.toLowerCase())
         );
@@ -71,17 +73,17 @@ const ContainerEnvVars = () => {
 
     if (!selectedContainer) {
         return (
-            <div className="flex items-center justify-center h-full text-base-content/60">
-                <p>Select a container to view environment variables</p>
+            <div className="flex h-full items-center justify-center py-12 text-sm text-base-content/45">
+                Select a container to view environment variables.
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="flex flex-col items-center justify-center h-full text-error">
-                <p>Error: {error}</p>
-                <button className="btn btn-primary mt-4" onClick={getInfo}>
+            <div className="flex h-full flex-col items-center justify-center gap-3 py-12 text-center">
+                <p className="text-sm text-error">Error: {error}</p>
+                <button type="button" className="btn btn-primary btn-sm h-9" onClick={getInfo}>
                     Retry
                 </button>
             </div>
@@ -89,45 +91,46 @@ const ContainerEnvVars = () => {
     }
 
     return (
-        <div className="h-full flex flex-col">
-            <div className="p-4">
-                <input
-                    type="text"
-                    placeholder="Search environment variables..."
-                    className="input w-full"
+        <div className="flex h-full flex-col">
+            <div className="mb-3 max-w-sm">
+                <SearchField
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={setSearchQuery}
+                    placeholder="Search environment variables"
+                    ariaLabel="Search environment variables"
                 />
             </div>
-            <div className="overflow-x-auto flex-1">
+            <div className="min-h-0 flex-1 overflow-auto">
                 {isLoading ? (
-                    <div className="flex items-center justify-center h-full">
-                        <div className="loading loading-spinner loading-lg"></div>
+                    <div className="flex h-full items-center justify-center py-12">
+                        <span className="loading loading-spinner loading-md text-primary"></span>
                     </div>
                 ) : filteredEnvVars.length === 0 ? (
-                    <div className="flex items-center justify-center h-full text-base-content/60">
-                        <p>{searchQuery ? 'No matching environment variables found' : 'No environment variables'}</p>
+                    <div className="flex h-full items-center justify-center py-12 text-sm text-base-content/45">
+                        {searchQuery ? 'No matching environment variables found.' : 'No environment variables.'}
                     </div>
                 ) : (
-                    <table className="table table-sm w-full bg-base-100 text-base">
+                    <table className="data-table table-fixed">
                         <thead>
                             <tr>
-                                <th>VARIABLE</th>
-                                <th>VALUE</th>
-                                <th className="w-20">ACTIONS</th>
+                                <th className="w-[34%]">Variable</th>
+                                <th>Value</th>
+                                <th className="w-24">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filteredEnvVars.map(([key, value]) => (
-                                <tr key={key} className="text-base-content hover:bg-base-300">
-                                    <td>{key}</td>
-                                    <td>{value}</td>
+                                <tr key={key}>
+                                    <td className="truncate font-mono font-medium text-base-content" title={key}>{key}</td>
+                                    <td className="truncate font-mono" title={value}>{value}</td>
                                     <td>
                                         <button
-                                            className="btn btn-ghost btn-xs"
+                                            type="button"
+                                            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-base-300 bg-base-100 px-2 text-[13px] text-base-content/60 transition hover:bg-base-200 hover:text-base-content"
                                             onClick={() => copyToClipboard(`${key}=${value}`, key)}
                                         >
-                                            {copiedKey === key ? 'Copied!' : 'Copy'}
+                                            {copiedKey === key ? <Check className="size-3.5 text-success"/> : <Copy className="size-3.5"/>}
+                                            {copiedKey === key ? 'Copied' : 'Copy'}
                                         </button>
                                     </td>
                                 </tr>

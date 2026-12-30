@@ -2,14 +2,455 @@
 
 @import "tailwindcss";
 @import "@patternfly/react-core/dist/styles/base-no-reset.css" layer(vendor);
+@import "sweetalert2/dist/sweetalert2.min.css";
 
 @plugin "daisyui" {
   themes: all;
 }
 
+@plugin "daisyui/theme" {
+  name: "light";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: oklch(99.2% 0.003 230);
+  --color-base-200: oklch(96.5% 0.005 235);
+  --color-base-300: oklch(91.5% 0.008 235);
+  --color-base-content: oklch(23% 0.02 255);
+
+  --color-primary: oklch(51% 0.14 243);
+  --color-primary-content: oklch(98.5% 0.008 230);
+  --color-secondary: oklch(36% 0.04 250);
+  --color-secondary-content: oklch(97% 0.005 230);
+  --color-accent: oklch(65% 0.13 220);
+  --color-accent-content: oklch(18% 0.03 240);
+  --color-neutral: oklch(26% 0.02 255);
+  --color-neutral-content: oklch(95% 0.004 230);
+
+  --color-info: oklch(62% 0.12 235);
+  --color-info-content: oklch(18% 0.03 240);
+  --color-success: oklch(58% 0.14 155);
+  --color-success-content: oklch(98.5% 0.008 150);
+  --color-warning: oklch(76% 0.15 85);
+  --color-warning-content: oklch(28% 0.05 80);
+  --color-error: oklch(57% 0.2 27);
+  --color-error-content: oklch(98.5% 0.008 25);
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "dark";
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+
+  --color-base-100: oklch(21% 0.015 255);
+  --color-base-200: oklch(16.5% 0.014 255);
+  --color-base-300: oklch(29% 0.018 255);
+  --color-base-content: oklch(93% 0.008 230);
+
+  --color-primary: oklch(71% 0.13 235);
+  --color-primary-content: oklch(16% 0.02 250);
+  --color-secondary: oklch(75% 0.03 240);
+  --color-secondary-content: oklch(18% 0.015 255);
+  --color-accent: oklch(74% 0.12 215);
+  --color-accent-content: oklch(17% 0.02 240);
+  --color-neutral: oklch(30% 0.018 255);
+  --color-neutral-content: oklch(93% 0.008 230);
+
+  --color-info: oklch(70% 0.12 235);
+  --color-info-content: oklch(16% 0.02 250);
+  --color-success: oklch(70% 0.14 155);
+  --color-success-content: oklch(16% 0.02 150);
+  --color-warning: oklch(78% 0.14 85);
+  --color-warning-content: oklch(20% 0.04 80);
+  --color-error: oklch(69% 0.18 25);
+  --color-error-content: oklch(17% 0.02 25);
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: "RedHatTextVF", "RedHatText", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "RedHatDisplayVF", "RedHatDisplay", "RedHatTextVF", ui-sans-serif, sans-serif;
+  --font-mono: "RedHatMonoVF", "RedHatMono", ui-monospace, SFMono-Regular, monospace;
+}
+
 @layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--color-base-200);
+    color: var(--color-base-content);
+  }
+
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+
+  :where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-primary) 24%, transparent);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--color-base-content) 20%, transparent) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--color-base-content) 18%, transparent);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklab, var(--color-base-content) 30%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .app-panel {
+    @apply flex h-full min-h-0 w-full overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-xs;
+  }
+
+  .list-pane {
+    @apply flex w-[320px] shrink-0 flex-col overflow-hidden border-r border-base-300 bg-base-200/30 xl:w-[348px];
+  }
+
+  .detail-pane {
+    @apply min-w-0 flex-1 overflow-hidden bg-base-100;
+  }
+
+  .list-card {
+    @apply relative w-full rounded-lg border border-base-300/70 bg-base-100 p-3 text-left transition duration-150 hover:-translate-y-0.5 hover:border-base-300 hover:bg-base-200/40 hover:shadow-xs active:translate-y-0;
+  }
+
+  .list-card[data-selected="true"] {
+    @apply border-primary/40 bg-primary/5 ring-1 ring-primary/15 hover:bg-primary/10;
+  }
+
+  .icon-button {
+    @apply inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-base-300 bg-base-100 text-base-content/65 transition hover:bg-base-200 hover:text-base-content active:translate-y-px disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .icon-button-danger {
+    @apply hover:border-error/30 hover:bg-error/10 hover:text-error;
+  }
+
+  .pane-header {
+    @apply border-b border-base-300 px-6 pb-4 pt-5;
+  }
+
+  .pane-body {
+    @apply min-h-0 flex-1 overflow-auto px-6 pb-6 pt-4;
+  }
+
+  .data-table {
+    @apply w-full border-collapse text-left text-[13px];
+  }
+
+  .data-table thead th {
+    @apply sticky top-0 z-10 border-b border-base-300 bg-base-100 px-3 py-2.5 text-[13px] font-medium text-base-content/50;
+  }
+
+  .data-table tbody td {
+    @apply border-b border-base-300/60 px-3 py-2.5 align-middle text-base-content/80;
+  }
+
+  .data-table tbody tr {
+    @apply transition-colors hover:bg-base-200/50;
+  }
+
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .form-select {
+    @apply select select-sm h-9 min-h-9 w-full rounded-lg border-base-300 bg-base-100 text-sm;
+  }
+
+  /* JSON inspect surface: token colors follow the active daisyUI theme */
+  .json-code .json-key {
+    color: color-mix(in oklab, var(--color-primary) 85%, var(--color-base-content));
+  }
+
+  .json-code .json-string {
+    color: color-mix(in oklab, var(--color-success) 85%, var(--color-base-content));
+  }
+
+  .json-code .json-number {
+    color: color-mix(in oklab, var(--color-warning) 72%, var(--color-base-content));
+  }
+
+  .json-code .json-literal {
+    color: color-mix(in oklab, var(--color-accent) 72%, var(--color-base-content));
+  }
+
+  .json-code .json-punctuation {
+    color: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+  }
+
+  .json-code .json-match {
+    border-radius: 2px;
+    background-color: color-mix(in oklab, var(--color-warning) 38%, transparent);
+  }
+
+  .json-code .json-match-active {
+    background-color: var(--color-warning);
+    color: var(--color-warning-content);
+  }
+}
+
+/* SweetAlert dialogs and toasts follow the active daisyUI theme */
+.swal2-popup {
+  background: var(--color-base-100) !important;
+  color: var(--color-base-content) !important;
+  border: 1px solid var(--color-base-300);
+  border-radius: var(--radius-box);
+  font-family: var(--font-sans);
+  box-shadow: 0 24px 60px -18px rgb(0 0 0 / 0.4);
+}
+
+.swal2-title {
+  color: var(--color-base-content) !important;
+  font-family: var(--font-display);
+  font-weight: 500 !important;
+  font-size: 22px !important;
+  letter-spacing: -0.01em;
+}
+
+.swal2-html-container {
+  color: var(--color-base-content) !important;
+  font-family: var(--font-sans);
+  font-size: 14px !important;
+}
+
+.swal2-actions {
+  gap: 8px;
+}
+
+.swal2-confirm.swal2-styled {
+  background-color: var(--color-error) !important;
+  color: var(--color-error-content) !important;
+  border-radius: var(--radius-field);
+  font-weight: 500;
+  box-shadow: none;
+  padding: 0.55rem 1.25rem;
+}
+
+.swal2-cancel.swal2-styled {
+  background-color: var(--color-base-200) !important;
+  color: var(--color-base-content) !important;
+  border: 1px solid var(--color-base-300);
+  border-radius: var(--radius-field);
+  font-weight: 500;
+  box-shadow: none;
+  padding: 0.55rem 1.25rem;
+}
+
+.swal2-toast {
+  background: var(--color-base-100) !important;
+  border: 1px solid var(--color-base-300);
+  border-radius: var(--radius-box) !important;
+  box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.35) !important;
+  padding: 10px 14px !important;
+}
+
+.swal2-toast .swal2-title {
+  color: var(--color-base-content) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+}
+
+/* PatternFly log viewer follows the active daisyUI theme */
+.log-console {
+  overflow: hidden;
+  border: 1px solid var(--color-base-300);
+  border-radius: var(--radius-box);
+  background: var(--color-base-200);
+  --pf-v5-global--BackgroundColor--100: var(--color-base-200);
+  --pf-v5-global--BackgroundColor--200: var(--color-base-300);
+  --pf-v5-global--Color--100: var(--color-base-content);
+  --pf-v5-global--Color--200: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+  --pf-v5-global--BorderColor--100: color-mix(in oklab, var(--color-base-300) 80%, transparent);
+}
+
+.log-console .pf-v5-c-log-viewer {
+  --pf-v5-c-log-viewer__main--BackgroundColor: var(--color-base-200);
+  --pf-v5-c-log-viewer__main--BorderWidth: 0;
+  --pf-v5-c-log-viewer__main--BorderColor: var(--color-base-300);
+  --pf-v5-c-log-viewer__text--Color: var(--color-base-content);
+  --pf-v5-c-log-viewer__index--Color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+  --pf-v5-c-log-viewer--m-line-numbers__main--before--BackgroundColor: color-mix(
+    in oklab,
+    var(--color-base-300) 80%,
+    transparent
+  );
+  --pf-v5-c-log-viewer__list--FontFamily: var(--font-mono);
+  --pf-v5-c-log-viewer__list--FontSize: 13px;
+  --pf-v5-c-log-viewer__string--m-match--Color: var(--color-base-content);
+  --pf-v5-c-log-viewer__string--m-match--BackgroundColor: color-mix(
+    in oklab,
+    var(--color-warning) 36%,
+    transparent
+  );
+  --pf-v5-c-log-viewer__string--m-current--Color: var(--color-warning-content);
+  --pf-v5-c-log-viewer__string--m-current--BackgroundColor: var(--color-warning);
+  color: var(--color-base-content);
+}
+
+.log-console .pf-v5-c-log-viewer__header {
+  background: var(--color-base-200);
+  border-bottom: 1px solid color-mix(in oklab, var(--color-base-300) 70%, transparent);
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.log-console .pf-v5-c-toolbar {
+  --pf-v5-c-toolbar--BackgroundColor: transparent;
+  background-color: transparent;
+}
+
+.log-console .pf-v5-c-log-viewer__main,
+.log-console .pf-v5-c-log-viewer__scroll-container,
+.log-console .pf-v5-c-log-viewer__list {
+  background: var(--color-base-200);
+}
+
+.log-console .pf-v5-c-log-viewer__scroll-container {
+  color: var(--color-base-content);
+}
+
+.log-console .pf-v5-c-log-viewer__index {
+  color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+}
+
+.log-console .pf-v5-c-log-viewer__text {
+  color: var(--color-base-content);
+}
+
+.log-console .pf-v5-c-text-input-group {
+  height: 36px;
+  --pf-v5-c-text-input-group--BackgroundColor: var(--color-base-100);
+  --pf-v5-c-text-input-group--Color: var(--color-base-content);
+  --pf-v5-c-text-input-group__text--before--BorderWidth: 0;
+  --pf-v5-c-text-input-group__text--after--BorderBottomWidth: 0;
+  --pf-v5-c-text-input-group__text--focus-within--after--BorderBottomWidth: 0;
+  --pf-v5-c-text-input-group__text-input--BackgroundColor: transparent;
+  --pf-v5-c-text-input-group__text-input--placeholder--Color: color-mix(
+    in oklab,
+    var(--color-base-content) 40%,
+    transparent
+  );
+  --pf-v5-c-text-input-group__text-input--PaddingTop: 0;
+  --pf-v5-c-text-input-group__text-input--PaddingBottom: 0;
+  --pf-v5-c-text-input-group__icon--Color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+  background: var(--color-base-100) !important;
+  border: 1px solid var(--color-base-300) !important;
+  border-radius: 0.5rem !important;
+  color: var(--color-base-content) !important;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.log-console .pf-v5-c-text-input-group:focus-within {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-primary) 15%, transparent);
+}
+
+.log-console .pf-v5-c-text-input-group__main {
+  align-items: center;
+}
+
+.log-console .pf-v5-c-text-input-group__text {
+  align-self: stretch;
+}
+
+.log-console .pf-v5-c-text-input-group input,
+.log-console .pf-v5-c-text-input-group__text-input {
+  height: 100%;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--color-base-content) !important;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.log-console .pf-v5-c-text-input-group input::placeholder {
+  color: color-mix(in oklab, var(--color-base-content) 40%, transparent) !important;
+}
+
+.log-console .pf-v5-c-text-input-group button {
+  background: transparent !important;
+  border-radius: 6px;
+  color: color-mix(in oklab, var(--color-base-content) 55%, transparent) !important;
+}
+
+.log-console .pf-v5-c-text-input-group button:hover {
+  background: color-mix(in oklab, var(--color-base-content) 8%, transparent) !important;
+  color: var(--color-base-content) !important;
+}
+
+.log-console .pf-v5-c-badge {
+  background: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  color: var(--color-base-content);
+  font-weight: 500;
 }

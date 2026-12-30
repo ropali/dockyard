@@ -1,18 +1,32 @@
 import React, { useState } from "react";
 import { useVolumes } from "../../state/VolumesContext"
-import { Copy } from "lucide-react";
+import { Copy, Database } from "lucide-react";
 import LogoScreen from "../LogoScreen";
 import { copyToClipboard } from "../../utils";
 import VolumeAttachedContainers from "./VolumeAttachedContainers";
 import JSONSyntaxHighlighter from "../JSONSyntaxHighlighter";
+import {TabBar} from "../ui";
 
+type VolumeTab = 'INSPECT' | 'CONTAINERS';
+
+function formatCreatedAt(value?: string) {
+    if (!value) return '—';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
 
 export default function VolumeDetails() {
     const { selectedVolume } = useVolumes();
-    const [activeTab, setActiveTab] = useState('INSPECT');
+    const [activeTab, setActiveTab] = useState<VolumeTab>('INSPECT');
 
     if (selectedVolume == null) {
-        return <LogoScreen message={"Select a volume to see more details"} />;
+        return (
+            <LogoScreen
+                icon={<Database className="size-7" />}
+                message="Select a volume"
+                hint="Choose a volume from the list to inspect its configuration and attached containers."
+            />
+        );
     }
 
     const renderContent = () => {
@@ -29,49 +43,43 @@ export default function VolumeDetails() {
     };
 
     return (
-        <div className="dark p-4 bg-base-100 shadow-xs rounded-xs h-full overflow-x-hidden flex flex-col">
-            <div className="flex items-center mb-4">
-                <h1 className="text-lg font-bold mr-2">{selectedVolume.Name}</h1>
-                <button
-                    className="hover:bg-gray-200 rounded"
-                    onClick={() => copyToClipboard(selectedVolume.Name)}
-                    title="Copy Name"
-                >
-                    <Copy className="size-4 text-base-content" />
-                </button>
-
-            </div>
-
-
-            <div className="flex items-center">
-                <p className="text-sm text-base-content mr-2">Created At: {selectedVolume.CreatedAt}</p>
-
-            </div>
-            <div className="flex items-center mb-4">
-                <p className="text-sm text-base-content mr-2">Driver: {selectedVolume.Driver}</p>
-
-            </div>
-
-            <div className="flex mb-4">
-                {/* <div className="tooltip tooltip-bottom" data-tip="Delete">
-                    <button className="btn btn-square btn-sm btn-error mr-3" onClick={() => {}}>
-                        <Trash2 className="size-5" />
+        <div className="flex h-full min-w-0 flex-col">
+            <header className="px-6 pt-5">
+                <div className="flex min-w-0 items-center gap-1.5">
+                    <h1 className="truncate font-display text-xl font-medium tracking-tight text-base-content" title={selectedVolume.Name}>
+                        {selectedVolume.Name}
+                    </h1>
+                    <button
+                        type="button"
+                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-base-content/35 transition hover:bg-base-200 hover:text-base-content"
+                        onClick={() => copyToClipboard(selectedVolume.Name)}
+                        aria-label="Copy volume name"
+                        title="Copy name"
+                    >
+                        <Copy className="size-4" />
                     </button>
-                </div> */}
-            </div>
-            <div className="flex mb-4 border-b border-base-300">
-                <button className={`mr-4 pb-2 ${activeTab === 'INSPECT' ? 'border-b-2 border-base-content' : ''}`}
-                    onClick={() => setActiveTab('INSPECT')}>INSPECT
-                </button>
-                <button className={`mr-4 pb-2 ${activeTab === 'CONTAINERS' ? 'border-b-2 border-base-content' : ''}`}
-                    onClick={() => setActiveTab('CONTAINERS')}>CONTAINERS
-                </button>
+                </div>
 
-            </div>
-            <div className="flex-1 overflow-auto  p-2 rounded">
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-base-content/45">
+                    <span>Driver {selectedVolume.Driver || '—'}</span>
+                    <span>Scope {selectedVolume.Scope || '—'}</span>
+                    <span>Created {formatCreatedAt(selectedVolume.CreatedAt)}</span>
+                </div>
+
+                <div className="mt-4 -mx-6 px-6">
+                    <TabBar
+                        tabs={[
+                            {id: 'INSPECT', label: 'Inspect'},
+                            {id: 'CONTAINERS', label: 'Containers'},
+                        ]}
+                        active={activeTab}
+                        onChange={setActiveTab}
+                    />
+                </div>
+            </header>
+            <div className="pane-body pt-5">
                 {renderContent()}
             </div>
-
         </div>
     );
 }

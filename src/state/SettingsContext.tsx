@@ -13,11 +13,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<{[key: string]: any} | null>(null);
 
   const loadSettings = async () => {
-    setSettings(await reteriveValue("settings"));
+    const loadedSettings = await reteriveValue<{[key: string]: any} | null>("settings");
+    setSettings(loadedSettings ?? null);
   };
 
   const setSettingsValue = (key: string, value: any) => {
-    let updatedSettings = {...settings, [key]: value}
+    const updatedSettings = {...(settings ?? {}), [key]: value}
     setSettings(updatedSettings)
     storeValue("settings", updatedSettings)
   }

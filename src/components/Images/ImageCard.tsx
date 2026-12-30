@@ -1,5 +1,5 @@
 import React, {FC} from 'react';
-import {formatSize} from "../../utils";
+import {formatDockerDate, formatSize} from "../../utils";
 import type {Docker} from "../../types/docker";
 import {ChevronRight} from "lucide-react";
 
@@ -10,25 +10,32 @@ interface ImageCardProps {
 }
 
 const ImageCard: FC<ImageCardProps> = ({image, onClick, isSelected}) => {
+    const repoTag = image.RepoTags?.[0] || image.Id.replace('sha256:', '').slice(0, 12);
 
     return (
-        <div
-            className={
-                `p-2 bg-base-100 shadow-md rounded-lg hover:shadow-lg transition-shadow duration-300 cursor-pointer mb-2 relative
-                ${isSelected ? 'border-l-4 border-base-content' : ''}`
-            }
+        <button
+            type="button"
+            className="list-card group"
+            data-selected={isSelected}
+            aria-pressed={isSelected}
             onClick={onClick}
         >
-            <h2 className="text-sm font-semibold mb-1">{image.RepoTags[0]}</h2>
-            <div className="text-xs space-y-0.5">
-                <p><span className="font-medium">ID:</span> {image.getShortId()}</p>
-                <p><span className="font-medium">Size:</span> {formatSize(image.Size)}</p>
-                <p><span className="font-medium">Created:</span> {image.Created}</p>
+            <div className="pr-5">
+                <h2 className="truncate text-sm font-medium text-base-content" title={repoTag}>
+                    {repoTag}
+                </h2>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-base-content/45">
+                    <span className="font-mono">{image.getShortId()}</span>
+                    <span>{formatSize(image.Size)}</span>
+                    <span className="truncate">{formatDockerDate(image.Created)}</span>
+                </div>
             </div>
-            <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
-                <ChevronRight className="size-5" />
-            </div>
-        </div>
+            <ChevronRight
+                className={`absolute right-3 top-1/2 size-4 -translate-y-1/2 transition-colors ${
+                    isSelected ? 'text-primary' : 'text-base-content/25 group-hover:text-base-content/60'
+                }`}
+            />
+        </button>
     );
 };
 

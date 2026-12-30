@@ -1,5 +1,5 @@
-import React, {useEffect, useState} from "react";
-import {Copy} from "lucide-react";
+import React, {useCallback, useEffect, useState} from "react";
+import {Copy, Network as NetworkIcon} from "lucide-react";
 import LogoScreen from "../LogoScreen";
 import {copyToClipboard} from "../../utils";
 import {useNetworks} from "../../state/NetworkContext";
@@ -12,82 +12,99 @@ interface NetworkDetailsProps {
 }
 
 export default function NetworkDetails(_: NetworkDetailsProps) {
-    const {selectedNetwork, setSelectedNetwork} = useNetworks();
-    const [activeTab, setActiveTab] = useState<'INSPECT'>('INSPECT');
+    const {selectedNetwork} = useNetworks();
+    const [details, setDetails] = useState<unknown>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-    const inspectNetwork = () => {
-        if (selectedNetwork) {
-            invoke('inspect_network', {name: selectedNetwork.Name}).then((info) => {
-                // @ts-ignore
-                setSelectedNetwork(info)
+    const inspectNetwork = useCallback(() => {
+        if (!selectedNetwork) return;
+        setIsLoading(true);
+        setError(null);
+        invoke('inspect_network', {name: selectedNetwork.Name})
+            .then((info) => {
+                setDetails(info);
+            })
+            .catch((err) => {
+                setError(err instanceof Error ? err.message : String(err));
+            })
+            .finally(() => {
+                setIsLoading(false);
             });
-        }
-    }
+    }, [selectedNetwork]);
 
     useEffect(() => {
-        if (selectedNetwork && activeTab === "INSPECT") {
-            inspectNetwork()
-        }
-    }, [activeTab, selectedNetwork])
+        inspectNetwork();
+    }, [inspectNetwork]);
 
 
     if (selectedNetwork == null) {
-        return <LogoScreen message={"Select a network to see more details"}/>;
+        return (
+            <LogoScreen
+                icon={<NetworkIcon className="size-7"/>}
+                message="Select a network"
+                hint="Choose a network from the list to inspect its configuration."
+            />
+        );
     }
 
     const renderContent = () => {
-        switch (activeTab) {
-            case 'INSPECT':
-                // @ts-ignore
-                return <JSONSyntaxHighlighter id="json-pretty" json={selectedNetwork}></JSONSyntaxHighlighter>;
-
-            default:
-                return null;
+        if (isLoading) {
+            return (
+                <div className="flex h-full items-center justify-center py-12">
+                    <span className="loading loading-spinner loading-md text-primary"></span>
+                </div>
+            );
         }
+        if (error) {
+            return (
+                <div className="flex h-full flex-col items-center justify-center gap-3 py-12 text-center">
+                    <p className="text-sm text-error">Could not inspect network: {error}</p>
+                    <button type="button" className="btn btn-primary btn-sm h-9" onClick={inspectNetwork}>
+                        Retry
+                    </button>
+                </div>
+            );
+        }
+        return <JSONSyntaxHighlighter id="json-pretty" json={details as string}></JSONSyntaxHighlighter>;
     };
 
     return (
-        <div className="dark p-4 bg-base-100 shadow-xs rounded-xs h-full overflow-x-hidden flex flex-col">
-            <div className="flex items-center ">
-                <h1 className="text-lg font-bold mr-2">{selectedNetwork.Name}</h1>
-                <button
-                    className="rounded"
-                    onClick={() => copyToClipboard(selectedNetwork.Name)}
-                    title="Copy Name"
-                >
-                    <Copy className="size-4"/>
-                </button>
-
-            </div>
-            <div className="flex items-center mb-4">
-                <p className="text-sm  mr-2">{selectedNetwork.Id.slice(7, 19)}</p>
-                <button
-                    className="rounded"
-                    onClick={() => copyToClipboard(selectedNetwork.Id)}
-                    title="Copy full ID"
-                >
-                    <Copy className="size-4"/>
-                </button>
-            </div>
-
-
-            <div className="flex mb-4">
-                <div className="tooltip tooltip-bottom" data-tip="Delete">
-                    {/* <button className="btn btn-square btn-sm btn-error mr-3" onClick={() => { }}>
-                        <Trash2 className="size-5" />
-                    </button> */}
+        <div className="flex h-full min-w-0 flex-col">
+            <header className="px-6 pt-5">
+                <div className="flex min-w-0 items-center gap-1.5">
+                    <h1 className="truncate font-display text-xl font-medium tracking-tight text-base-content" title={selectedNetwork.Name}>
+                        {selectedNetwork.Name}
+                    </h1>
+                    <button
+                        type="button"
+                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-base-content/35 transition hover:bg-base-200 hover:text-base-content"
+                        onClick={() => copyToClipboard(selectedNetwork.Name)}
+                        aria-label="Copy network name"
+                        title="Copy name"
+                    >
+                        <Copy className="size-4"/>
+                    </button>
                 </div>
-            </div>
-            <div className="flex mb-4 border-b border-base-300">
-                <button className={`mr-4 pb-2 ${activeTab === 'INSPECT' ? 'border-b-2 border-base-content' : ''}`}
-                        onClick={() => setActiveTab('INSPECT')}>INSPECT
-                </button>
-
-            </div>
-            <div className="flex-1 overflow-auto text-black p-2 rounded">
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-base-content/45">
+                    <span className="inline-flex items-center gap-1 font-mono">
+                        {selectedNetwork.getShortId()}
+                        <button
+                            type="button"
+                            className="inline-flex size-5 items-center justify-center rounded text-base-content/35 transition hover:bg-base-200 hover:text-base-content"
+                            onClick={() => copyToClipboard(selectedNetwork.Id)}
+                            aria-label="Copy full network ID"
+                            title="Copy full ID"
+                        >
+                            <Copy className="size-3.5"/>
+                        </button>
+                    </span>
+                </div>
+                <div className="mt-4 border-b border-base-300" />
+            </header>
+            <div className="pane-body pt-5">
                 {renderContent()}
             </div>
-
         </div>
     );
 }

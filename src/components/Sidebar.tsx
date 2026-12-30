@@ -1,5 +1,5 @@
 import React from 'react';
-import {Link, useLocation} from 'react-router-dom';
+import {NavLink} from 'react-router-dom';
 import {Box, Database, Layers, Network, Settings} from "lucide-react";
 import Version from "./Version";
 
@@ -7,84 +7,68 @@ interface SidebarProps {
 
 }
 
+const navigation = [
+    {to: '/', label: 'Containers', icon: Box, end: true},
+    {to: '/images', label: 'Images', icon: Layers, end: false},
+    {to: '/volumes', label: 'Volumes', icon: Database, end: false},
+    {to: '/networks', label: 'Networks', icon: Network, end: false},
+];
+
 function Sidebar(_: SidebarProps) {
-    const location = useLocation();
+    const linkClass = ({isActive}: {isActive: boolean}) =>
+        `group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            isActive
+                ? 'bg-base-200 text-base-content'
+                : 'text-base-content/60 hover:bg-base-200/60 hover:text-base-content'
+        }`;
+
+    const iconClass = (isActive: boolean) =>
+        `size-5 shrink-0 transition-colors ${
+            isActive ? 'text-primary' : 'text-base-content/40 group-hover:text-base-content/70'
+        }`;
 
     return (
-        <div className="flex h-screen w-16 flex-col justify-between bg-base-100 z-50">
-            <div>
-                <div className="inline-flex size-16 items-center justify-center">
-          <span className="grid size-10 place-content-center rounded-lg tooltip tooltip-right"
-                data-tip="Dockyard - Beatiful, Simple & Fast Docker Client">
-            <img src="/logo.png" alt="" srcSet=""/>
-          </span>
-                </div>
-
-                <div className="border-t border-base-300">
-                    <div className="px-2">
-                        <ul className="space-y-4 border-base-300 pt-4">
-                            <li>
-                                <Link
-                                    to="/"
-                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right`}
-                                    data-tip="Containers"
-                                >
-                                    <Box className="size-6 opacity-75"/>
-
-                                </Link>
-                            </li>
-
-                            <li>
-                                <Link
-                                    to="/images"
-                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/images' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right`}
-                                    data-tip="Images"
-                                >
-                                    <Layers className="size-6 opacity-75"/>
-
-                                </Link>
-                            </li>
-
-                            <li>
-                                <Link
-                                    to="/volumes"
-                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/volumes' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right`}
-                                    data-tip="Volumes"
-                                >
-                                    <Database className="size-6 opacity-75"/>
-
-                                </Link>
-                            </li>
-
-                            <li>
-                                <Link
-                                    to="/networks"
-                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/networks' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right`}
-                                    data-tip="Networks"
-                                >
-                                    <Network className="size-6 opacity-75"/>
-
-                                </Link>
-                            </li>
-                        </ul>
-                    </div>
+        <aside className="flex h-screen w-56 shrink-0 flex-col border-r border-base-300 bg-base-100">
+            <div className="flex h-16 items-center gap-2.5 px-5">
+                <img src="/logo.png" alt="" className="size-8 shrink-0 object-contain" />
+                <div className="min-w-0 leading-tight">
+                    <span className="block font-display text-lg font-medium tracking-tight text-base-content">
+                        Dockyard
+                    </span>
+                    <span className="block text-[13px] text-base-content/45">Docker client</span>
                 </div>
             </div>
 
-            <div className="sticky inset-x-0 bottom-0 bg-base-100 p-2">
-                <div className="py-4 border-t border-base-300">
-                    <Link
-                        to="/settings"
-                        className="group relative flex justify-center rounded px-2 py-1.5 tooltip tooltip-right"
-                        data-tip="Settings"
-                    >
-                        <Settings className="size-6 opacity-75"/>
+            <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Main">
+                <p className="px-3 pb-2 pt-1 text-[13px] font-medium text-base-content/40">Workspace</p>
+                <ul className="space-y-1">
+                    {navigation.map(({to, label, icon: Icon, end}) => (
+                        <li key={to}>
+                            <NavLink to={to} end={end} className={linkClass}>
+                                {({isActive}) => (
+                                    <>
+                                        <Icon className={iconClass(isActive)} />
+                                        <span>{label}</span>
+                                    </>
+                                )}
+                            </NavLink>
+                        </li>
+                    ))}
+                </ul>
+            </nav>
 
-                    </Link>
-                </div>
-                <Version/>
+            <div className="space-y-1 border-t border-base-300 p-3">
+                <NavLink to="/settings" className={linkClass}>
+                    {({isActive}) => (
+                        <>
+                            <Settings className={iconClass(isActive)} />
+                            <span>Settings</span>
+                        </>
+                    )}
+                </NavLink>
+                <Version />
             </div>
-        </div>
+        </aside>
     );
 }
 

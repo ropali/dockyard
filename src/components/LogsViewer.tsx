@@ -9,65 +9,67 @@ interface LogsViewerProps {
     logs: string[];
 }
 
+const toolbarButton = "inline-flex size-8 items-center justify-center rounded-md text-base-content/55 transition hover:bg-base-300/60 hover:text-base-content disabled:pointer-events-none disabled:opacity-35";
+
 const LogsViewer = ({ logs }: LogsViewerProps) => {
-    const [isTextWrapped, setIsTextWrapped] = React.useState(false);
+    const [isTextWrapped, setIsTextWrapped] = useState(false);
     const [scrollTo, setScrollTo] = useState(0);
 
-
-
-    const rightAlignedToolbarGroup = (
-        <React.Fragment>
-            <ToolbarGroup variant="icon-button-group" className='bg-base-100'>
-                <ToolbarItem alignSelf='center'>
-                    <div className="join">
-                        <button
-                            className="btn btn-sm join-item tooltip tooltip-left" data-tip="Scroll To Bottom"
-                            onClick={() => setScrollTo(logs.length)}
-                        >
-                            <CircleArrowDown className="size-4" />
-                        </button>
-                        <button
-                            className="btn btn-sm join-item tooltip tooltip-left" data-tip="Scroll To Top"
-                            onClick={() => setScrollTo(1)}
-                        >
-                            <CircleArrowUp className="size-4" />
-                        </button>
-                        <button className={`btn btn-sm join-item tooltip tooltip-left ${isTextWrapped ? 'btn-primary' : ''}`} data-tip={isTextWrapped ? "Unwrap Text" : "Wrap Text"}
-                            onClick={() => setIsTextWrapped(!isTextWrapped)}
-                        >
-                            <WrapText className="size-4" />
-                        </button>
-                    </div>
-
+    const toolbar = (
+        <Toolbar className="w-full">
+            <ToolbarContent className="flex w-full items-center gap-2 bg-transparent">
+                <ToolbarItem className="min-w-0 flex-1">
+                    <LogViewerSearch placeholder="Search logs" minSearchChars={3}/>
                 </ToolbarItem>
-
-
-            </ToolbarGroup>
-        </React.Fragment>
+                <ToolbarGroup align={{ default: 'alignRight' }}>
+                    <ToolbarItem>
+                        <div className="flex items-center gap-1 rounded-lg border border-base-300 bg-base-100 p-0.5">
+                            <button
+                                type="button"
+                                className={toolbarButton}
+                                aria-label="Scroll to bottom"
+                                title="Scroll to bottom"
+                                onClick={() => setScrollTo(logs.length)}
+                            >
+                                <CircleArrowDown className="size-4" />
+                            </button>
+                            <button
+                                type="button"
+                                className={toolbarButton}
+                                aria-label="Scroll to top"
+                                title="Scroll to top"
+                                onClick={() => setScrollTo(1)}
+                            >
+                                <CircleArrowUp className="size-4" />
+                            </button>
+                            <button
+                                type="button"
+                                className={`${toolbarButton} ${isTextWrapped ? 'bg-primary text-primary-content ring-1 ring-primary/25 hover:bg-primary/90 hover:text-primary-content' : ''}`}
+                                aria-label={isTextWrapped ? 'Unwrap text' : 'Wrap text'}
+                                aria-pressed={isTextWrapped}
+                                title={isTextWrapped ? 'Unwrap text' : 'Wrap text'}
+                                onClick={() => setIsTextWrapped(!isTextWrapped)}
+                            >
+                                <WrapText className="size-4" />
+                            </button>
+                        </div>
+                    </ToolbarItem>
+                </ToolbarGroup>
+            </ToolbarContent>
+        </Toolbar>
     );
 
-
     return (
-        <LogViewer
-            data={logs.join("\n")}
-            theme="dark"
-            isTextWrapped={isTextWrapped}
-            height="100%"
-            scrollToRow={scrollTo}
-            toolbar={
-                <Toolbar>
-                    <ToolbarContent className='bg-base-100'>
-                        <ToolbarItem className='border-base-content'>
-                            <LogViewerSearch placeholder="Search"
-                                             className="text-base-content bg-base-100 border-base-content"
-                                             minSearchChars={3}/>
-                        </ToolbarItem>
-                        <ToolbarGroup align={{ default: 'alignRight' }}>{rightAlignedToolbarGroup}</ToolbarGroup>
-
-                    </ToolbarContent>
-                </Toolbar>
-            }
-        />
+        <div className="log-console h-full">
+            <LogViewer
+                data={logs.join("\n")}
+                theme="light"
+                isTextWrapped={isTextWrapped}
+                height="100%"
+                scrollToRow={scrollTo}
+                toolbar={toolbar}
+            />
+        </div>
     );
 };
 

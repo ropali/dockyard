@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
+import {Container as ContainerIcon} from 'lucide-react';
 import toast from '../../utils/toast';
 import {useContainers} from '../../state/ContainerContext';
 import LogoScreen from '../LogoScreen';
@@ -9,6 +10,7 @@ import {ContainerProcess} from "../../models";
 const ContainerProcesses = () => {
     const {selectedContainer} = useContainers();
     const [processes, setProcess] = useState<ContainerProcess[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
 
     const isContainerRunning = () => {
         return (
@@ -24,7 +26,6 @@ const ContainerProcesses = () => {
             });
 
             setProcess(response.map((process: string[]) => {
-
                 return new ContainerProcess(
                     {
                         uuid: process[0],
@@ -36,12 +37,11 @@ const ContainerProcesses = () => {
                         cmd: process[6],
                     }
                 )
-
             }));
-
-
         } catch (error) {
             toast.error(error);
+        } finally {
+            setIsLoading(false);
         }
     };
 
@@ -49,6 +49,7 @@ const ContainerProcesses = () => {
         let intervalId: number | undefined;
 
         if (isContainerRunning()) {
+            setIsLoading(true);
             getProcesses();
             intervalId = window.setInterval(() => {
                 getProcesses();
@@ -57,39 +58,61 @@ const ContainerProcesses = () => {
 
         return () => {
             if (intervalId) {
-                clearInterval(intervalId); // Clears the interval when the component unmounts
+                clearInterval(intervalId);
             }
-        };
+        }
     }, [selectedContainer]);
 
     if (!isContainerRunning()) {
-        return <LogoScreen message="Container is not running!"/>;
+        return (
+            <LogoScreen
+                icon={<ContainerIcon className="size-7"/>}
+                message="Container is not running"
+                hint="Start the container to view its processes."
+            />
+        );
+    }
+
+    if (isLoading && processes.length === 0) {
+        return (
+            <div className="flex justify-center py-12">
+                <span className="loading loading-spinner loading-md text-primary"></span>
+            </div>
+        );
+    }
+
+    if (processes.length === 0) {
+        return (
+            <div className="flex justify-center py-12 text-sm text-base-content/45">
+                No processes found.
+            </div>
+        );
     }
 
     return (
         <div className="overflow-x-auto h-full">
-            <table className="table table-sm w-full bg-base-100 text-base">
+            <table className="data-table">
                 <thead>
                 <tr>
                     <th>UUID</th>
                     <th>PID</th>
                     <th>PPID</th>
-                    <th className="min-w-12">C</th>
+                    <th>C</th>
                     <th>TTY</th>
-                    <th>TIME</th>
-                    <th>CMD</th>
+                    <th>Time</th>
+                    <th>Command</th>
                 </tr>
                 </thead>
                 <tbody>
                 {processes.map((process, index) => (
-                    <tr key={index} className="text-base-content">
-                        <td>{process.uuid}</td>
-                        <td>{process.pid}</td>
-                        <td>{process.ppid}</td>
+                    <tr key={index}>
+                        <td className="font-mono text-base-content/50">{process.uuid}</td>
+                        <td className="font-mono">{process.pid}</td>
+                        <td className="font-mono">{process.ppid}</td>
                         <td>{process.c}</td>
                         <td>{process.tty}</td>
-                        <td>{process.time}</td>
-                        <td>{process.cmd}</td>
+                        <td className="font-mono">{process.time}</td>
+                        <td className="max-w-md truncate font-mono" title={process.cmd}>{process.cmd}</td>
                     </tr>
                 ))}
                 </tbody>

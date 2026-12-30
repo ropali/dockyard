@@ -1,102 +1,258 @@
 use crate::constants::DOCKER_TERMINAL;
-use crate::constants::{LINUX_COMMAND_TEMPLATE, MACOS_COMMAND_TEMPLATE, WINDOWS_COMMAND_TEMPLATE};
+use crate::constants::{MACOS_COMMAND_TEMPLATE, WINDOWS_COMMAND_TEMPLATE};
 use crate::utils::storage::get_storage_path;
-use std::io::Read;
+use std::env;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use tauri::{AppHandle, Wry};
 use tauri_plugin_store::StoreExt;
 
-macro_rules! define_terminals {
-    ($($name:ident => $app_name:expr, $template:expr, $os:expr),*) => {
-        #[derive(Debug, Clone, Copy)]
-        pub enum Terminal {
-            $($name),*
-        }
-
-        impl Terminal {
-            pub fn app_name(&self) -> &'static str {
-                match self {
-                    $(Terminal::$name => $app_name),*
-                }
-            }
-
-            pub fn command_template(&self) -> &'static str {
-                match self {
-                    $(Terminal::$name => $template),*
-                }
-            }
-
-            pub fn os(&self) -> &'static str {
-                match self {
-                    $(Terminal::$name => $os),*
-                }
-            }
-
-            pub fn from_str(s: &str) -> Result<Self, String> {
-                match s {
-                    $($app_name => Ok(Terminal::$name)),*,
-                    _ => Err(format!("Unknown terminal: {}", s)),
-                }
-            }
-
-            pub fn variants() -> &'static [Terminal] {
-                if cfg!(target_os = "windows") {
-                    &[Terminal::Cmd, Terminal::Powershell]
-                } else if cfg!(target_os = "macos") {
-                    &[Terminal::Terminal, Terminal::ITerm, Terminal::WezTerm]
-                } else {
-                    &[
-                        Terminal::GnomeTerminal,
-                        Terminal::Konsole,
-                        Terminal::Alacritty,
-                        Terminal::Xterm,
-                        Terminal::Terminator,
-                        Terminal::Xfce4Terminal
-                    ]
-                }
-            }
-        }
-    };
+#[derive(Debug, Clone, Copy)]
+pub struct Terminal {
+    app_name: &'static str,
+    command_template: &'static str,
+    os: &'static str,
 }
 
-define_terminals!(
-    GnomeTerminal => "gnome-terminal", LINUX_COMMAND_TEMPLATE, "linux",
-    Konsole => "konsole", LINUX_COMMAND_TEMPLATE, "linux",
-    Alacritty => "alacritty", LINUX_COMMAND_TEMPLATE, "linux",
-    Xterm => "xterm", LINUX_COMMAND_TEMPLATE, "linux",
-    Terminator => "terminator", LINUX_COMMAND_TEMPLATE, "linux",
-    Xfce4Terminal => "xfce4-terminal", LINUX_COMMAND_TEMPLATE, "linux",
-    Cmd => "cmd.exe", WINDOWS_COMMAND_TEMPLATE, "windows",
-    Powershell => "powershell.exe", WINDOWS_COMMAND_TEMPLATE, "windows",
-    Terminal => "Terminal", MACOS_COMMAND_TEMPLATE, "macos",
-    ITerm => "iTerm", MACOS_COMMAND_TEMPLATE, "macos",
-    WezTerm => "WezTerm", MACOS_COMMAND_TEMPLATE, "macos"
-);
+const LINUX_TERMINALS: &[Terminal] = &[
+    Terminal {
+        app_name: "gnome-terminal",
+        command_template: "gnome-terminal -- sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "konsole",
+        command_template: "konsole -e sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "kitty",
+        command_template: "kitty sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "alacritty",
+        command_template: "alacritty -e sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "wezterm",
+        command_template: "wezterm start -- sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "foot",
+        command_template: "foot sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "ghostty",
+        command_template: "ghostty -e sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "xterm",
+        command_template: "xterm -e sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "terminator",
+        command_template: "terminator -x sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "xfce4-terminal",
+        command_template: "xfce4-terminal -x sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "tilix",
+        command_template: "tilix -e sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "mate-terminal",
+        command_template: "mate-terminal -x sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "qterminal",
+        command_template: "qterminal -e sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "urxvt",
+        command_template: "urxvt -e sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "rxvt",
+        command_template: "rxvt -e sh -c \"{cmd}\"",
+        os: "linux",
+    },
+    Terminal {
+        app_name: "st",
+        command_template: "st -e sh -c \"{cmd}\"",
+        os: "linux",
+    },
+];
 
-// A fallback mechanism to figure out the default installed terminal on the system
+const MACOS_TERMINALS: &[Terminal] = &[
+    Terminal {
+        app_name: "Terminal",
+        command_template: MACOS_COMMAND_TEMPLATE,
+        os: "macos",
+    },
+    Terminal {
+        app_name: "iTerm",
+        command_template: MACOS_COMMAND_TEMPLATE,
+        os: "macos",
+    },
+    Terminal {
+        app_name: "WezTerm",
+        command_template: MACOS_COMMAND_TEMPLATE,
+        os: "macos",
+    },
+    Terminal {
+        app_name: "Alacritty",
+        command_template: MACOS_COMMAND_TEMPLATE,
+        os: "macos",
+    },
+    Terminal {
+        app_name: "kitty",
+        command_template: MACOS_COMMAND_TEMPLATE,
+        os: "macos",
+    },
+    Terminal {
+        app_name: "Ghostty",
+        command_template: MACOS_COMMAND_TEMPLATE,
+        os: "macos",
+    },
+];
+
+const WINDOWS_TERMINALS: &[Terminal] = &[
+    Terminal {
+        app_name: "cmd.exe",
+        command_template: WINDOWS_COMMAND_TEMPLATE,
+        os: "windows",
+    },
+    Terminal {
+        app_name: "powershell.exe",
+        command_template: WINDOWS_COMMAND_TEMPLATE,
+        os: "windows",
+    },
+];
+
+fn is_executable_file(path: &Path) -> bool {
+    if !path.is_file() {
+        return false;
+    }
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        return path
+            .metadata()
+            .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
+            .unwrap_or(false);
+    }
+
+    #[cfg(not(unix))]
+    {
+        true
+    }
+}
+
+fn find_in_path(binary: &str) -> bool {
+    if binary.contains('/') || binary.contains('\\') {
+        return is_executable_file(Path::new(binary));
+    }
+
+    let Some(path_var) = env::var_os("PATH") else {
+        return false;
+    };
+
+    env::split_paths(&path_var).any(|directory| is_executable_file(&directory.join(binary)))
+}
+
+fn is_macos_app_installed(app_name: &str) -> bool {
+    let bundle_name = format!("{}.app", app_name);
+    let mut candidates: Vec<PathBuf> = vec![
+        PathBuf::from("/Applications").join(&bundle_name),
+        PathBuf::from("/System/Applications/Utilities").join(&bundle_name),
+    ];
+
+    if let Some(home) = env::var_os("HOME") {
+        candidates.push(PathBuf::from(home).join("Applications").join(&bundle_name));
+    }
+
+    candidates.iter().any(|candidate| candidate.exists()) || find_in_path(app_name)
+}
+
+impl Terminal {
+    pub fn app_name(&self) -> &'static str {
+        self.app_name
+    }
+
+    pub fn command_template(&self) -> &'static str {
+        self.command_template
+    }
+
+    pub fn variants() -> &'static [Terminal] {
+        if cfg!(target_os = "windows") {
+            WINDOWS_TERMINALS
+        } else if cfg!(target_os = "macos") {
+            MACOS_TERMINALS
+        } else {
+            LINUX_TERMINALS
+        }
+    }
+
+    pub fn is_installed(&self) -> bool {
+        if self.os == "macos" {
+            is_macos_app_installed(self.app_name)
+        } else {
+            find_in_path(self.app_name)
+        }
+    }
+
+    pub fn installed() -> Vec<Terminal> {
+        Self::variants()
+            .iter()
+            .copied()
+            .filter(Terminal::is_installed)
+            .collect()
+    }
+
+    pub fn from_str(s: &str) -> Result<Self, String> {
+        let trimmed = s.trim();
+        let name = Path::new(trimmed)
+            .file_name()
+            .and_then(|value| value.to_str())
+            .unwrap_or(trimmed);
+
+        Self::variants()
+            .iter()
+            .copied()
+            .find(|terminal| terminal.app_name.eq_ignore_ascii_case(name))
+            .ok_or_else(|| format!("Unknown terminal: {}", s))
+    }
+}
+
+// Find an installed terminal to use as the default, preferring the user's
+// configured $TERMINAL when it is one of the supported terminals.
 pub fn find_default_terminal() -> Option<Terminal> {
-    println!("Checking default terminal");
-    for terminal in Terminal::variants() {
-        let app_name = terminal.app_name();
-        println!("Checking terminal: {}", app_name);
-        let command = if cfg!(target_os = "windows") {
-            "where"
-        } else {
-            "which"
-        };
-        println!("Checking command: {}", command);
-        let output = if cfg!(target_os = "windows") {
-            Command::new("cmd.exe").args(&[command, app_name]).output()
-        } else {
-            Command::new(command).arg(app_name).output()
-        };
-        if let Ok(output) = output {
-            if output.status.success() {
-                return Some(*terminal);
+    if let Some(env_terminal) = env::var_os("TERMINAL") {
+        if let Some(name) = Path::new(&env_terminal).file_name().and_then(|value| value.to_str()) {
+            if let Ok(terminal) = Terminal::from_str(name) {
+                if terminal.is_installed() {
+                    return Some(terminal);
+                }
             }
         }
     }
-    None
+
+    Terminal::installed().into_iter().next()
 }
 
 pub async fn get_terminal(app: &AppHandle<Wry>) -> Result<Terminal, String> {
@@ -106,32 +262,26 @@ pub async fn get_terminal(app: &AppHandle<Wry>) -> Result<Terminal, String> {
     let store = app
         .store(path)
         .map_err(|e| format!("Failed to access store path: {}", e))?;
-    let terminal_str = match store.get(DOCKER_TERMINAL) {
-        Some(value) => Ok(value.clone()),
-        None => {
-            // Find the terminal if not found in storage
-            if let Some(terminal) = find_default_terminal() {
-                let terminal_app_name = terminal.app_name().to_string();
-                store.set(DOCKER_TERMINAL, terminal_app_name.clone());
 
-                // Return the found terminal app name
-                Ok(terminal_app_name.into())
-            } else {
-                Err(format!("Store \"{:?}\" not found", path))
+    if let Some(value) = store.get(DOCKER_TERMINAL) {
+        if let Some(terminal_str) = value.as_str().map(str::trim).filter(|value| !value.is_empty()) {
+            if let Ok(terminal) = Terminal::from_str(terminal_str) {
+                if terminal.is_installed() {
+                    return Ok(terminal);
+                }
             }
         }
     }
-    .map_err(|e| format!("Failed to retrieve terminal from storage: {}", e))?;
-   
-    let terminal_str = terminal_str.as_str().unwrap_or_default().to_string();
 
-    if terminal_str.is_empty() {
-        let default_terminal = find_default_terminal()
-            .ok_or_else(|| "No default terminal found".to_string())?;
-        return Terminal::from_str(default_terminal.app_name());
-    }
+    let default_terminal = find_default_terminal().ok_or_else(|| {
+        "No supported terminal emulator was found on this system".to_string()
+    })?;
+    let app_name = default_terminal.app_name().to_string();
 
-    Terminal::from_str(&terminal_str).map_err(|e| format!("Invalid terminal string: {}", e))
+    // Remember the newly detected terminal so the next launch uses it directly.
+    store.set(DOCKER_TERMINAL, app_name);
+
+    Ok(default_terminal)
 }
 
 pub fn open_terminal(
@@ -152,13 +302,13 @@ pub fn open_terminal(
     let shell_command = command_template
         .replace("{cmd}", &command)
         .replace("{app_name}", term_app.app_name());
-    
+
     let (shell, args) = if cfg!(target_os = "windows") {
         ("cmd.exe", vec!["/C", "start", "cmd", "/K", &shell_command])
     } else {
         ("sh", vec!["-c", &shell_command])
     };
-    
+
     Command::new(shell)
         .args(&args)
         .spawn()

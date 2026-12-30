@@ -167,7 +167,15 @@ const ContainerDetails: React.FC = () => {
   };
 
   async function containerOperation(actionType: ActionType) {
+    if (loadingButton === actionType) {
+      return;
+    }
+
     setLoadingButton(actionType);
+    const startedAt = Date.now();
+    // Terminal startup can lag behind the spawn call; keep the button busy
+    // long enough for the user to see that something is happening.
+    const minimumFeedbackMs = actionType === 'exec' ? 900 : 0;
 
     invoke('container_operation', {
       containerName: selectedContainer?.getName(),
@@ -183,7 +191,14 @@ const ContainerDetails: React.FC = () => {
         toast.error(e);
       })
       .finally(() => {
-        setLoadingButton(null);
+        const remaining = Math.max(0, minimumFeedbackMs - (Date.now() - startedAt));
+        if (remaining > 0) {
+          window.setTimeout(() => {
+            setLoadingButton((current) => (current === actionType ? null : current));
+          }, remaining);
+        } else {
+          setLoadingButton(null);
+        }
       });
   }
 
@@ -276,7 +291,7 @@ const ContainerDetails: React.FC = () => {
               <Globe className="size-4" />
             </IconButton>
             <IconButton
-              label="Open terminal"
+              label={loadingButton === 'exec' ? 'Opening terminal…' : 'Open terminal'}
               disabled={!isContainerRunning}
               loading={loadingButton === 'exec'}
               onClick={() => containerOperation('exec')}

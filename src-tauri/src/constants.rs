@@ -9,5 +9,4 @@ osascript -e 'tell application "System Events"
 end tell'
 "#;
 
-pub const LINUX_COMMAND_TEMPLATE: &str = "{app_name} -e '{cmd}'";
 pub const WINDOWS_COMMAND_TEMPLATE: &str = "{app_name} /C {cmd}";

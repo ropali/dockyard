@@ -131,23 +131,6 @@ pub async fn container_operation(
 ) -> Result<String, String> {
     let docker = state.docker()?;
 
-    let mut list_container_filters = std::collections::HashMap::new();
-    list_container_filters.insert(String::from("name"), vec![container_name.clone()]);
-
-    let opts = ListContainersOptions {
-        all: true,
-        filters: Some(list_container_filters),
-        ..Default::default()
-    };
-
-    let container = docker
-        .list_containers(Some(opts))
-        .await
-        .map_err(|e| e.to_string())?
-        .into_iter()
-        .next()
-        .ok_or_else(|| "Container not found".to_string())?;
-
     let res = match op_type.as_str() {
         "start" => match docker
             .start_container(&container_name, None)
@@ -164,7 +147,26 @@ pub async fn container_operation(
             Ok(_) => Ok("Container restarted".to_string()),
             Err(e) => Err(format!("Failed to restart container: {}", e.to_string())),
         },
-        "web" => open_container_url(container),
+        "web" => {
+            let mut list_container_filters = std::collections::HashMap::new();
+            list_container_filters.insert(String::from("name"), vec![container_name.clone()]);
+
+            let opts = ListContainersOptions {
+                all: true,
+                filters: Some(list_container_filters),
+                ..Default::default()
+            };
+
+            let container = docker
+                .list_containers(Some(opts))
+                .await
+                .map_err(|e| e.to_string())?
+                .into_iter()
+                .next()
+                .ok_or_else(|| "Container not found".to_string())?;
+
+            open_container_url(container)
+        }
         "exec" => {
             let terminal = get_terminal(&app_handle).await.map_err(|e| e.to_string())?;
             match open_terminal(&terminal, Some("exec"), Some(&container_name)) {

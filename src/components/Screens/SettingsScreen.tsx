@@ -35,6 +35,10 @@ const SettingsItem: React.FC<SettingsItemProps> = ({
     const inputId = useId();
 
     useEffect(() => {
+        setInputValue(value);
+    }, [value]);
+
+    useEffect(() => {
         const loadStoredValue = async () => {
             if (storageKey) {
                 const storedValue = await reteriveValue(storageKey);
@@ -74,11 +78,15 @@ const SettingsItem: React.FC<SettingsItemProps> = ({
                         onChange={handleInputChange}
                         onBlur={handleInputBlur}
                     >
-                        {options?.map(option => (
-                            <option key={option} value={option}>
-                                {option}
-                            </option>
-                        ))}
+                        {options && options.length > 0 ? (
+                            options.map(option => (
+                                <option key={option} value={option}>
+                                    {option}
+                                </option>
+                            ))
+                        ) : (
+                            <option value="" disabled>No supported terminals found</option>
+                        )}
                     </select>
                 );
             case 'toggle':
@@ -213,19 +221,18 @@ const SettingsScreen = () => {
         }
     }, []);
 
-    const loadTerminal = useCallback(async () => {
-        try {
-            const storedTerminal = await reteriveValue(DOCKER_TERMINAL);
-            setTerminal(storedTerminal as string);
-        } catch (error) {
-            console.error('Failed to load terminal:', error);
-        }
-    }, []);
-
     const loadAvailableTerminals = useCallback(async () => {
         try {
             const terminals = await invoke<string[]>('get_available_terminals');
             setAvailableTerminals(terminals);
+
+            const storedTerminal = await reteriveValue<string>(DOCKER_TERMINAL);
+            if (terminals.length > 0 && (!storedTerminal || !terminals.includes(storedTerminal))) {
+                await storeValue(DOCKER_TERMINAL, terminals[0]);
+                setTerminal(terminals[0]);
+            } else if (storedTerminal) {
+                setTerminal(storedTerminal);
+            }
         } catch (error) {
             console.error('Failed to load available terminals:', error);
         }
@@ -243,9 +250,8 @@ const SettingsScreen = () => {
     useEffect(() => {
         getAppVersion();
         loadDefaultTheme();
-        loadTerminal();
         loadAvailableTerminals();
-    }, [getAppVersion, loadDefaultTheme, loadTerminal, loadAvailableTerminals]);
+    }, [getAppVersion, loadDefaultTheme, loadAvailableTerminals]);
 
     return (
         <div className="flex h-full w-full justify-center overflow-y-auto rounded-xl border border-base-300 bg-base-100 shadow-xs">
@@ -293,7 +299,6 @@ const SettingsScreen = () => {
                             options={availableTerminals}
                             value={terminal}
                             onChange={saveTerminal}
-                            storageKey={DOCKER_TERMINAL}
                         />
                     </SettingsGroup>
 

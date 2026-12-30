@@ -80,6 +80,7 @@ export function IconButton({
     label,
     loading = false,
     variant = 'default',
+    disabled = false,
     children,
     className = '',
     ...props
@@ -97,10 +98,11 @@ export function IconButton({
                 type="button"
                 aria-label={label}
                 aria-busy={loading || undefined}
+                disabled={disabled || loading}
                 className={`icon-button ${variantClass} ${className}`}
                 {...props}
             >
-                {loading ? <span className="loading loading-spinner loading-xs" /> : children}
+                {loading ? <span className="loading loading-spinner loading-sm" /> : children}
             </button>
         </span>
     );

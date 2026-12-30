@@ -24,8 +24,7 @@ pub async fn fetch_containers(
     };
 
     state
-        .docker
-        .clone()
+        .docker()
         .list_containers(Some(opts))
         .await
         .map_err(|e| e.to_string())
@@ -45,8 +44,7 @@ pub async fn get_container(
     };
 
     state
-        .docker
-        .clone()
+        .docker()
         .list_containers(Some(opts))
         .await
         .map_err(|e| e.to_string())?
@@ -61,8 +59,7 @@ pub async fn fetch_container_info(
     c_id: String,
 ) -> Result<ContainerInspectResponse, String> {
     state
-        .docker
-        .clone()
+        .docker()
         .inspect_container(c_id.as_str(), None)
         .await
         .map_err(|e| e.to_string())
@@ -76,7 +73,8 @@ pub async fn stream_docker_logs(
 ) -> Result<(), String> {
     state.cancel_logs.store(false, Ordering::Relaxed);
 
-    let mut stream = state.docker.logs(
+    let docker = state.docker();
+    let mut stream = docker.logs(
         &container_name,
         Some(LogsOptions {
             follow: true,
@@ -115,7 +113,7 @@ pub async fn delete_container(
     };
 
     match state
-        .docker
+        .docker()
         .remove_container(&container_name, Option::from(opts))
         .await
     {
@@ -131,7 +129,7 @@ pub async fn container_operation(
     container_name: String,
     op_type: String,
 ) -> Result<String, String> {
-    let docker = state.docker.clone();
+    let docker = state.docker();
 
     let mut list_container_filters = std::collections::HashMap::new();
     list_container_filters.insert(String::from("name"), vec![container_name.clone()]);
@@ -212,7 +210,8 @@ pub async fn container_stats(
         one_shot: false,
     });
 
-    let stream = &mut state.docker.stats(&c_id, options);
+    let docker = state.docker();
+    let stream = &mut docker.stats(&c_id, options);
 
     state.cancel_stats.store(false, Ordering::Relaxed);
 
@@ -237,7 +236,7 @@ pub async fn rename_container(
 ) -> Result<String, String> {
     let opts = RenameContainerOptions { name: new_name.clone() };
     state
-        .docker
+        .docker()
         .rename_container(&name, opts)
         .await
         .map(|_| {
@@ -261,7 +260,8 @@ pub async fn export_container(
     let file_result = File::create_new::<&str>(path.as_ref()).await;
     match file_result {
         Ok(mut file) => {
-            let mut stream = state.docker.export_container(&name);
+            let docker = state.docker();
+            let mut stream = docker.export_container(&name);
             while let Some(response) = stream.next().await {
                 file.write_all(&response.unwrap()).await.unwrap();
             }
@@ -291,7 +291,8 @@ pub async fn get_container_processes(
         ps_args: "aux".to_string(),
     });
 
-    let result = state.docker.top_processes(&container, options).await;
+    let docker = state.docker();
+    let result = docker.top_processes(&container, options).await;
 
     match result {
         Ok(processes) => Ok(processes

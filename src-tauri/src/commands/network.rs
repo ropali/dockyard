@@ -5,7 +5,7 @@ use crate::state::AppState;
 #[tauri::command]
 pub async fn list_networks(state: tauri::State<'_, AppState>) -> Result<Vec<Network>, String> {
     state
-        .docker
+        .docker()
         .list_networks(None)
         .await
         .map_err(|e| e.to_string())
@@ -21,7 +21,7 @@ pub async fn inspect_network(
         scope: Some("global".to_string()),
     };
     state
-        .docker
+        .docker()
         .inspect_network(&name, Some(config))
         .await
         .map_err(|e| e.to_string())

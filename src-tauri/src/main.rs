@@ -9,6 +9,7 @@ use crate::commands::terminal::get_available_terminals;
 use crate::commands::volume::{inspect_volume, list_volumes};
 use crate::state::AppState;
 use crate::utils::storage::setup_storage;
+use tauri::Manager;
 
 mod commands;
 mod constants;
@@ -30,6 +31,16 @@ fn main() {
         .manage(state)
         .setup(|app| {
             setup_storage(app);
+            let handle = app.handle().clone();
+            let docker = app.state::<AppState>().docker();
+            tauri::async_runtime::spawn(async move {
+                // Negotiate the API version with the daemon so we stay compatible
+                // with engines older than bollard's default API version. If the
+                // daemon isn't reachable yet, keep the unversioned default client.
+                if let Ok(negotiated) = docker.negotiate_version().await {
+                    handle.state::<AppState>().set_docker(negotiated);
+                }
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

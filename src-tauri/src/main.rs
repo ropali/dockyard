@@ -3,10 +3,10 @@
 
 use crate::commands::container::{container_operation, container_stats, delete_container, export_container, fetch_container_info, fetch_containers, get_container, get_container_processes, rename_container, stream_docker_logs};
 use crate::commands::extra::{cancel_stream, get_version, ping};
-use crate::commands::image::{delete_image, export_image, image_history, image_info, list_images};
+use crate::commands::image::{delete_image, export_image, image_history, image_info, list_images, tag_image};
 use crate::commands::network::{inspect_network, list_networks};
 use crate::commands::terminal::get_available_terminals;
-use crate::commands::volume::{inspect_volume, list_volumes};
+use crate::commands::volume::{delete_volume, inspect_volume, list_volumes};
 use crate::state::AppState;
 use crate::utils::storage::setup_storage;
 
@@ -43,8 +43,10 @@ fn main() {
             image_info,
             image_history,
             delete_image,
+            tag_image,
             list_volumes,
             inspect_volume,
+            delete_volume,
             list_networks,
             inspect_network,
             container_stats,

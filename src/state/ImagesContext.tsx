@@ -6,7 +6,7 @@ import { Image } from '../models/Image';
 interface ImageContextType {
   images: Image[];
   selectedImage: Image | null;
-  loadImages: () => void;
+  loadImages: () => Promise<void>;
   setSelectedImage: (image: Image | null) => void;
 }
 
@@ -16,10 +16,13 @@ export function ImagesProvider({ children }: { children: React.ReactNode }): JSX
   const [images, setImages] = useState<Image[]>([]);
   const [selectedImage, setSelectedImage] = useState<Image | null>(null);
 
-  const loadImages = useCallback(() => {
-    invoke<Image[]>('list_images').then((images) => {
-      setImages(images.map((image) => new Image(image)));
-    });
+  const loadImages = useCallback(async () => {
+    const data = await invoke<Image[]>('list_images');
+    const mappedImages = data.map((image) => new Image(image));
+    setImages(mappedImages);
+    setSelectedImage((previous) =>
+      previous ? mappedImages.find((image) => image.Id === previous.Id) ?? previous : previous,
+    );
   }, []);
 
   return (

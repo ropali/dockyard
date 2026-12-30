@@ -1,32 +1,63 @@
 import React from 'react';
 import {Docker} from "../../types/docker";
 import {ChevronRight} from "lucide-react";
+import {SelectionCheckbox} from "../ui";
 
-function VolumeCard({volume, onClick, isSelected}: {
+function VolumeCard({
+    volume,
+    onClick,
+    isSelected,
+    selectionMode = false,
+    isChecked = false,
+    onToggleCheck,
+    disabled = false,
+}: {
     volume: Docker.Volume,
     onClick: () => void,
-    isSelected: boolean
+    isSelected: boolean,
+    selectionMode?: boolean,
+    isChecked?: boolean,
+    onToggleCheck?: () => void,
+    disabled?: boolean,
 }) {
+    const highlighted = selectionMode ? isChecked : isSelected;
+
+    const handleClick = () => {
+        if (selectionMode) {
+            onToggleCheck?.();
+        } else {
+            onClick();
+        }
+    };
+
     return (
         <button
             type="button"
-            className="list-card group p-3.5"
-            data-selected={isSelected}
-            aria-pressed={isSelected}
-            onClick={onClick}
+            className="list-card group p-3.5 disabled:cursor-not-allowed disabled:opacity-60"
+            data-selected={highlighted}
+            aria-pressed={selectionMode ? undefined : isSelected}
+            role={selectionMode ? 'checkbox' : undefined}
+            aria-checked={selectionMode ? isChecked : undefined}
+            onClick={handleClick}
+            disabled={disabled}
         >
-            <div className="pr-5">
-                <h2 className="truncate text-sm font-medium text-base-content" title={volume.Name}>{volume.Name}</h2>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-base-content/45">
-                    <span>Driver {volume.Driver || '—'}</span>
-                    <span>Scope {volume.Scope || '—'}</span>
+            <div className={`flex items-start gap-3 ${selectionMode ? 'pr-0' : 'pr-5'}`}>
+                {selectionMode && <SelectionCheckbox checked={isChecked} />}
+                <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-sm font-medium text-base-content" title={volume.Name}>{volume.Name}</h2>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-base-content/45">
+                        <span>Driver {volume.Driver || '—'}</span>
+                        <span>Scope {volume.Scope || '—'}</span>
+                    </div>
                 </div>
             </div>
-            <ChevronRight
-                className={`absolute right-3 top-1/2 size-4 -translate-y-1/2 transition-colors ${
-                    isSelected ? 'text-primary' : 'text-base-content/25 group-hover:text-base-content/60'
-                }`}
-            />
+            {!selectionMode && (
+                <ChevronRight
+                    className={`absolute right-3 top-1/2 size-4 -translate-y-1/2 transition-colors ${
+                        isSelected ? 'text-primary' : 'text-base-content/25 group-hover:text-base-content/60'
+                    }`}
+                />
+            )}
         </button>
     );
 }

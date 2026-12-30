@@ -1,5 +1,5 @@
 import React from 'react';
-import {Search} from 'lucide-react';
+import {Check, ListChecks, Search, Trash2} from 'lucide-react';
 
 export function MasterDetail({list, children}: {list: React.ReactNode; children: React.ReactNode}) {
     return (
@@ -138,14 +138,151 @@ export function StatusPill({
     );
 }
 
-export function PaneTitle({title, count}: {title: string; count?: number}) {
+export function PaneTitle({title, count, action}: {title: string; count?: number; action?: React.ReactNode}) {
     return (
         <div className="flex items-center justify-between gap-2">
             <h1 className="font-display text-lg font-medium tracking-tight text-base-content">{title}</h1>
-            {typeof count === 'number' && (
-                <span className="rounded-full border border-base-300 bg-base-100 px-2 py-0.5 text-[13px] font-medium text-base-content/55">
-                    {count}
+            <div className="flex items-center gap-2">
+                {typeof count === 'number' && (
+                    <span className="rounded-full border border-base-300 bg-base-100 px-2 py-0.5 text-[13px] font-medium text-base-content/55">
+                        {count}
+                    </span>
+                )}
+                {action}
+            </div>
+        </div>
+    );
+}
+
+export function SelectionToggle({
+    active,
+    onClick,
+    disabled = false,
+}: {
+    active: boolean;
+    onClick: () => void;
+    disabled?: boolean;
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={active}
+            disabled={disabled}
+            onClick={onClick}
+            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-base-300 bg-base-100 px-2.5 text-[13px] font-medium text-base-content/65 transition hover:bg-base-200 hover:text-base-content disabled:pointer-events-none disabled:opacity-40"
+        >
+            {active ? <Check className="size-3.5" /> : <ListChecks className="size-3.5" />}
+            {active ? 'Done' : 'Select'}
+        </button>
+    );
+}
+
+export function SelectionCheckbox({checked}: {checked: boolean}) {
+    return (
+        <span
+            className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded border transition-colors ${
+                checked
+                    ? 'border-primary bg-primary text-primary-content'
+                    : 'border-base-300 bg-base-100 text-transparent'
+            }`}
+            aria-hidden="true"
+        >
+            <Check className="size-3" strokeWidth={3} />
+        </span>
+    );
+}
+
+export function SelectionBar({
+    selectedCount,
+    allSelected,
+    onToggleAll,
+    onClear,
+    disabled = false,
+}: {
+    selectedCount: number;
+    allSelected: boolean;
+    onToggleAll: () => void;
+    onClear: () => void;
+    disabled?: boolean;
+}) {
+    return (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-1.5">
+            <span className="shrink-0 text-[13px] font-medium tabular-nums text-base-content" aria-live="polite">
+                {selectedCount} selected
+            </span>
+            <div className="flex items-center gap-0.5">
+                <button
+                    type="button"
+                    className="rounded-md px-2 py-1 text-[13px] font-medium text-primary transition hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-40"
+                    onClick={onToggleAll}
+                    disabled={disabled}
+                >
+                    {allSelected ? 'Deselect all' : 'Select all'}
+                </button>
+                <button
+                    type="button"
+                    className="rounded-md px-2 py-1 text-[13px] font-medium text-base-content/55 transition hover:bg-base-300/60 hover:text-base-content disabled:pointer-events-none disabled:opacity-40"
+                    onClick={onClear}
+                    disabled={disabled || selectedCount === 0}
+                >
+                    Clear
+                </button>
+            </div>
+        </div>
+    );
+}
+
+export function SelectionFooter({
+    label,
+    onClick,
+    disabled = false,
+    busy = false,
+    children,
+}: {
+    label?: string;
+    onClick?: () => void;
+    disabled?: boolean;
+    busy?: boolean;
+    children?: React.ReactNode;
+}) {
+    return (
+        <div className="flex items-center gap-2 border-t border-base-300 p-3">
+            {children}
+            {label && onClick && (
+                <button
+                    type="button"
+                    className="btn btn-error btn-sm h-9 min-w-0 flex-1 gap-2"
+                    disabled={disabled || busy}
+                    onClick={onClick}
+                >
+                    {busy ? <span className="loading loading-spinner loading-xs" /> : <Trash2 className="size-4" />}
+                    {label}
+                </button>
+            )}
+        </div>
+    );
+}
+
+export function TagChips({tags, max = 4}: {tags: string[]; max?: number}) {
+    if (tags.length === 0) {
+        return null;
+    }
+
+    const visible = tags.slice(0, max);
+    const hiddenCount = tags.length - visible.length;
+
+    return (
+        <div className="mt-2 flex flex-wrap items-center gap-1">
+            {visible.map((tag) => (
+                <span
+                    key={tag}
+                    className="max-w-full truncate rounded-md border border-base-300/80 bg-base-200/60 px-1.5 py-0.5 text-[12px] leading-4 text-base-content/60"
+                >
+                    {tag}
                 </span>
+            ))}
+            {hiddenCount > 0 && (
+                <span className="text-[12px] leading-4 text-base-content/40">+{hiddenCount}</span>
             )}
         </div>
     );

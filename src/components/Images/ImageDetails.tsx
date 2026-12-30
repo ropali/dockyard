@@ -8,7 +8,7 @@ import LogoScreen from '../LogoScreen';
 import JSONSyntaxHighlighter from "../JSONSyntaxHighlighter";
 import ImageHistory from "./ImageHistory";
 import Swal, {SweetAlertResult} from "sweetalert2";
-import {TabBar} from "../ui";
+import {TabBar, TagChips} from "../ui";
 
 type ImageTab = 'INSPECT' | 'HISTORY';
 
@@ -155,6 +155,7 @@ function ImageDetails() {
                             <span>{formatSize(selectedImage.Size)}</span>
                             <span>Created {formatDockerDate(selectedImage.Created)}</span>
                         </div>
+                        <TagChips tags={(selectedImage.RepoTags ?? []).slice(1)} />
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">

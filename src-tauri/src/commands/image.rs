@@ -1,6 +1,6 @@
 use crate::state::AppState;
 use crate::utils::storage::get_user_home_dir;
-use bollard::query_parameters::{InspectImageOptions, ListImagesOptions, RemoveImageOptions};
+use bollard::query_parameters::{InspectImageOptions, ListImagesOptions, RemoveImageOptions, TagImageOptions};
 use bollard::models::{
     ImageDeleteResponseItem, ImageHistoryResponseItem, ImageInspect, ImageSummary,
 };
@@ -65,6 +65,28 @@ pub async fn delete_image(
         .remove_image(&image_name, remove_options, None)
         .await
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn tag_image(
+    state: tauri::State<'_, AppState>,
+    image_name: String,
+    repo: String,
+    tag: String,
+) -> Result<String, String> {
+    state
+        .docker()?
+        .tag_image(
+            &image_name,
+            Some(TagImageOptions {
+                repo: Some(repo.clone()),
+                tag: Some(tag.clone()),
+            }),
+        )
+        .await
+        .map_err(|e| format!("Failed to tag image: {}", e))?;
+
+    Ok(format!("Tagged image as {}:{}", repo, tag))
 }
 
 #[tauri::command]

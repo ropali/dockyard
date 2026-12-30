@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useVolumes } from "../../state/VolumesContext"
-import { IconCopy } from "../../Icons/index";
+import { Copy } from "lucide-react";
 import LogoScreen from "../LogoScreen";
 import { copyToClipboard } from "../../utils";
 import VolumeAttachedContainers from "./VolumeAttachedContainers";
@@ -29,7 +29,7 @@ export default function VolumeDetails() {
     };
 
     return (
-        <div className="dark p-4 bg-base-100 shadow-sm rounded-sm h-full overflow-x-hidden flex flex-col">
+        <div className="dark p-4 bg-base-100 shadow-xs rounded-xs h-full overflow-x-hidden flex flex-col">
             <div className="flex items-center mb-4">
                 <h1 className="text-lg font-bold mr-2">{selectedVolume.Name}</h1>
                 <button
@@ -37,7 +37,7 @@ export default function VolumeDetails() {
                     onClick={() => copyToClipboard(selectedVolume.Name)}
                     title="Copy Name"
                 >
-                    <IconCopy className="w-4 h-4 text-base-content" />
+                    <Copy className="size-4 text-base-content" />
                 </button>
 
             </div>
@@ -53,9 +53,9 @@ export default function VolumeDetails() {
             </div>
 
             <div className="flex mb-4">
-                {/* <div className="tooltip tooltip-bottom hover:tooltip-open" data-tip="Delete">
+                {/* <div className="tooltip tooltip-bottom" data-tip="Delete">
                     <button className="btn btn-square btn-sm btn-error mr-3" onClick={() => {}}>
-                        <IconBxTrashAlt className="size-5" />
+                        <Trash2 className="size-5" />
                     </button>
                 </div> */}
             </div>

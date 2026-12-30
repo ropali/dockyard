@@ -1,5 +1,5 @@
 import React from 'react'
-import {IconDocker} from '../Icons'
+import {Container} from 'lucide-react'
 
 export interface LogoScreenProps {
     message?: string
@@ -7,9 +7,9 @@ export interface LogoScreenProps {
 
 const LogoScreen: React.FC<LogoScreenProps> = ({ message }) => {
     return (
-        <div className="bg-base-300 text-base-content p-4 shadow-sm rounded-md h-full overflow-x-hidden flex flex-col md:items-center md:justify-center">
+        <div className="bg-base-300 text-base-content p-4 shadow-xs rounded-md h-full overflow-x-hidden flex flex-col md:items-center md:justify-center">
             <div>
-                <IconDocker className="size-20 opacity-75" fill="" />
+                <Container className="size-20 opacity-75" />
             </div>
             {message ? message : ''}
         </div>

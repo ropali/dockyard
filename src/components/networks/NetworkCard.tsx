@@ -1,5 +1,6 @@
 import React, { FC } from 'react';
 import { Network } from '../../models/Network';
+import { ChevronRight } from 'lucide-react';
 
 interface NetworkCardProps {
     network: Network;
@@ -10,7 +11,7 @@ interface NetworkCardProps {
 const NetworkCard: FC<NetworkCardProps> = ({ network, onClick, isSelected }) => {
     return (
         <div
-            className={`bg-base-100 shadow-sm rounded-md p-4 mb-4 cursor-pointer hover:bg-base-200 transition-colors duration-200 relative
+            className={`bg-base-100 shadow-xs rounded-md p-4 mb-4 cursor-pointer hover:bg-base-200 transition-colors duration-200 relative
                 ${isSelected ? 'border-l-4 border-base-content' : ''}`}
             onClick={onClick}
         >
@@ -19,9 +20,7 @@ const NetworkCard: FC<NetworkCardProps> = ({ network, onClick, isSelected }) => 
                 <p><span className="font-medium">ID:</span> {network?.getShortId()}</p>
             </div>
             <div className="absolute right-4 top-1/2 transform -translate-y-1/2">
-                <svg className="w-5 h-5 " fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
-                </svg>
+                <ChevronRight className="size-5" />
             </div>
         </div>
     );

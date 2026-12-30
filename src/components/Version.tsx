@@ -1,4 +1,4 @@
-import {IconDocker} from "../Icons";
+import {Container} from "lucide-react";
 import React, {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/core";
 
@@ -17,10 +17,10 @@ export default function Version(): JSX.Element {
         <form action="#" className="border-t border-base-300">
             <button
                 type="submit"
-                className="group relative flex w-full justify-center rounded-lg px-2 py-1.5 text-sm text-gray-500  hover:text-gray-700 tooltip tooltip-right hover:tooltip-open"
+                className="group relative flex w-full justify-center rounded-lg px-2 py-1.5 text-sm text-gray-500  hover:text-gray-700 tooltip tooltip-right"
                 data-tip={`Online - ${version}`}
             >
-                <IconDocker className="size-6 opacity-75 mt-2 mb-2" fill="#197534"/>
+                <Container className="size-6 opacity-75 mt-2 mb-2 text-[#197534]"/>
             </button>
         </form>
     )

@@ -1,4 +1,4 @@
-import {IconCancel, IconEdit, IconTick} from "../../Icons/index";
+import {CircleCheck, CircleX, SquarePen} from "lucide-react";
 import React, {useState} from "react";
 import {invoke} from "@tauri-apps/api/core";
 import {useContainers} from "../../state/ContainerContext";
@@ -55,7 +55,7 @@ export default function ContainerNameWidget(): JSX.Element {
                     type="text"
                     value={newContainerName}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewContainerName(e.target.value)}
-                    className="text-lg font-bold bg-transparent border-b border-gray-300 focus:outline-none focus:border-gray-600"
+                    className="text-lg font-bold bg-transparent border-b border-gray-300 focus:outline-hidden focus:border-gray-600"
                     autoFocus
                     onBlur={() => setTimeout(() => setIsEditingName(false), 100)}
                 />
@@ -66,28 +66,28 @@ export default function ContainerNameWidget(): JSX.Element {
             )}
             {!isEditingName && (
                 <button
-                    className="p-1 text-gray-600 hover:text-base-content transition-colors duration-200 tooltip tooltip-bottom hover:tooltip-open"
+                    className="p-1 text-gray-600 hover:text-base-content transition-colors duration-200 tooltip tooltip-bottom"
                     data-tip="Edit Name"
                     onClick={startEditing}
                 >
-                    <IconEdit className="w-4 h-4"/>
+                    <SquarePen className="size-4"/>
                 </button>
             )}
             {isEditingName && (
                 <div className="flex items-center space-x-2">
                     <button
-                        className="p-1 text-gray-600 hover:text-green-600 transition-colors duration-200 tooltip tooltip-bottom hover:tooltip-open"
+                        className="p-1 text-gray-600 hover:text-green-600 transition-colors duration-200 tooltip tooltip-bottom"
                         data-tip="Save"
                         onClick={handleNameUpdate}
                     >
-                        <IconTick className="w-4 h-4"/>
+                        <CircleCheck className="size-4"/>
                     </button>
                     <button
-                        className="p-1 text-gray-600 hover:text-red-600 transition-colors duration-200 tooltip tooltip-bottom hover:tooltip-open"
+                        className="p-1 text-gray-600 hover:text-red-600 transition-colors duration-200 tooltip tooltip-bottom"
                         data-tip="Cancel"
                         onClick={cancelEditing}
                     >
-                        <IconCancel className="w-4 h-4"/>
+                        <CircleX className="size-4"/>
                     </button>
                 </div>
             )}

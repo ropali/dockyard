@@ -1,7 +1,6 @@
 import React, {useState} from 'react';
 
-import "@patternfly/react-core/dist/styles/base.css";
-import {IconArrowDownCircle, IconArrowUpCircle, IconTextWrap} from "../Icons";
+import {CircleArrowDown, CircleArrowUp, WrapText} from "lucide-react";
 
 import {LogViewer, LogViewerSearch} from '@patternfly/react-log-viewer';
 import {Toolbar, ToolbarContent, ToolbarGroup, ToolbarItem} from '@patternfly/react-core';
@@ -22,21 +21,21 @@ const LogsViewer = ({ logs }: LogsViewerProps) => {
                 <ToolbarItem alignSelf='center'>
                     <div className="join">
                         <button
-                            className="btn btn-sm join-item tooltip tooltip-left hover:tooltip-open" data-tip="Scroll To Bottom"
+                            className="btn btn-sm join-item tooltip tooltip-left" data-tip="Scroll To Bottom"
                             onClick={() => setScrollTo(logs.length)}
                         >
-                            <IconArrowDownCircle />
+                            <CircleArrowDown className="size-4" />
                         </button>
                         <button
-                            className="btn btn-sm join-item tooltip tooltip-left hover:tooltip-open" data-tip="Scroll To Top"
+                            className="btn btn-sm join-item tooltip tooltip-left" data-tip="Scroll To Top"
                             onClick={() => setScrollTo(1)}
                         >
-                            <IconArrowUpCircle />
+                            <CircleArrowUp className="size-4" />
                         </button>
-                        <button className={`btn btn-sm join-item tooltip tooltip-left hover:tooltip-open ${isTextWrapped ? 'btn-primary' : ''}`} data-tip={isTextWrapped ? "Unwrap Text" : "Wrap Text"}
+                        <button className={`btn btn-sm join-item tooltip tooltip-left ${isTextWrapped ? 'btn-primary' : ''}`} data-tip={isTextWrapped ? "Unwrap Text" : "Wrap Text"}
                             onClick={() => setIsTextWrapped(!isTextWrapped)}
                         >
-                            <IconTextWrap />
+                            <WrapText className="size-4" />
                         </button>
                     </div>
 

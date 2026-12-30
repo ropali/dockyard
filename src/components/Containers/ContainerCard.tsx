@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { Container } from '../../models/Container';
+import { ChevronRight } from 'lucide-react';
 
 interface ContainerCardProps {
     container: Container;
@@ -49,9 +50,7 @@ const ContainerCard = ({ container, onClick, isSelected }: ContainerCardProps) =
                 )}
             </div>
             <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
-                <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
-                </svg>
+                <ChevronRight className="size-5 text-gray-500" />
             </div>
         </div>
     );

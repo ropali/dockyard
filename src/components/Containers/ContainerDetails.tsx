@@ -3,15 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { listen, Event } from '@tauri-apps/api/event';
 
 import LogsViewer from '../LogsViewer';
-import {
-  IconBxTerminal,
-  IconBxTrashAlt,
-  IconCircleStop,
-  IconPlayCircle,
-  IconRestart,
-  IconThreeDots,
-  IconWeb,
-} from '../../Icons';
+import {CirclePlay, CircleStop, Ellipsis, Globe, RotateCw, Terminal, Trash2} from 'lucide-react';
 
 import { useContainers } from '../../state/ContainerContext';
 import LogoScreen from '../LogoScreen';
@@ -130,18 +122,14 @@ const ContainerDetails: React.FC = () => {
       confirmButtonText: 'Yes',
       icon: 'warning',
       html: `
-        <div class="form-control">
-              <label class="label cursor-pointer">
-                <span class="font-bold">Force</span>
-                <input type="checkbox" checked="checked" class="checkbox" id="force-delete" />
-              </label>
-            </div>
-                        <div class="form-control">
-              <label class="label cursor-pointer">
-                <span class="font-bold">Delete Volumes</span>
-                <input type="checkbox" checked="checked" class="checkbox" id="delete-vol"/>
-              </label>
-          </div>
+        <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1">
+          <span class="font-bold">Force</span>
+          <input type="checkbox" checked="checked" class="checkbox" id="force-delete" />
+        </label>
+        <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1">
+          <span class="font-bold">Delete Volumes</span>
+          <input type="checkbox" checked="checked" class="checkbox" id="delete-vol"/>
+        </label>
         `,
       focusConfirm: false,
       preConfirm: () => {
@@ -150,7 +138,7 @@ const ContainerDetails: React.FC = () => {
           (document.getElementById('delete-vol') as HTMLInputElement).checked,
         ];
       },
-      background: 'oklch(var(--b2))',
+      background: 'var(--color-base-200)',
       customClass: {
         popup: 'text-base-content',
       },
@@ -247,7 +235,7 @@ const ContainerDetails: React.FC = () => {
   }
 
   return (
-    <div className="dark p-4 bg-base-100 shadow-sm rounded-md h-full overflow-x-hidden flex flex-col">
+    <div className="dark p-4 bg-base-100 shadow-xs rounded-md h-full overflow-x-hidden flex flex-col">
       <div className="flex items-center mb-4">
         <ContainerNameWidget />
 
@@ -257,7 +245,7 @@ const ContainerDetails: React.FC = () => {
       </div>
       <div className="flex mb-4">
         <div
-          className="tooltip tooltip-bottom hover:tooltip-open"
+          className="tooltip tooltip-bottom"
           data-tip="Web"
         >
           <button
@@ -268,12 +256,12 @@ const ContainerDetails: React.FC = () => {
             {loadingButton === 'web' ? (
               <span className="loading loading-bars loading-xs"></span>
             ) : (
-              <IconWeb className="size-5" />
+              <Globe className="size-5" />
             )}
           </button>
         </div>
         <div
-          className="tooltip tooltip-bottom hover:tooltip-open"
+          className="tooltip tooltip-bottom"
           data-tip="Open Terminal"
         >
           <button
@@ -284,13 +272,13 @@ const ContainerDetails: React.FC = () => {
             {loadingButton === 'exec' ? (
               <span className="loading loading-bars loading-xs"></span>
             ) : (
-              <IconBxTerminal className="size-5" />
+              <Terminal className="size-5" />
             )}
           </button>
         </div>
 
         <div
-          className="tooltip tooltip-bottom hover:tooltip-open"
+          className="tooltip tooltip-bottom"
           data-tip={isContainerRunning ? 'Stop' : 'Start'}
         >
           {isContainerRunning ? (
@@ -301,7 +289,7 @@ const ContainerDetails: React.FC = () => {
               {loadingButton === 'stop' ? (
                 <span className="loading loading-bars loading-xs"></span>
               ) : (
-                <IconCircleStop className="size-5" />
+                <CircleStop className="size-5" />
               )}
             </button>
           ) : (
@@ -312,14 +300,14 @@ const ContainerDetails: React.FC = () => {
               {loadingButton === 'start' ? (
                 <span className="loading loading-bars loading-xs"></span>
               ) : (
-                <IconPlayCircle className="size-5" />
+                <CirclePlay className="size-5" />
               )}
             </button>
           )}
         </div>
 
         <div
-          className="tooltip tooltip-bottom hover:tooltip-open"
+          className="tooltip tooltip-bottom"
           data-tip="Restart"
         >
           <button
@@ -330,13 +318,13 @@ const ContainerDetails: React.FC = () => {
             {loadingButton === 'restart' ? (
               <span className="loading loading-bars loading-xs"></span>
             ) : (
-              <IconRestart className="size-5" />
+              <RotateCw className="size-5" />
             )}
           </button>
         </div>
 
         <div
-          className="tooltip tooltip-bottom hover:tooltip-open"
+          className="tooltip tooltip-bottom"
           data-tip="Delete"
         >
           <button
@@ -346,7 +334,7 @@ const ContainerDetails: React.FC = () => {
             {loadingButton === 'delete' ? (
               <span className="loading loading-bars loading-xs"></span>
             ) : (
-              <IconBxTrashAlt className="size-5" />
+              <Trash2 className="size-5" />
             )}
           </button>
         </div>
@@ -363,7 +351,7 @@ const ContainerDetails: React.FC = () => {
                 role="button"
                 className="btn btn-square btn-sm mr-3"
               >
-                <IconThreeDots className="size-5" />
+                <Ellipsis className="size-5" />
               </div>
 
               <ul

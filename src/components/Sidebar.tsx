@@ -1,12 +1,6 @@
 import React from 'react';
 import {Link, useLocation} from 'react-router-dom';
-import {
-    IconBxCog,
-    IconContainerTwentyFour,
-    IconDatabaseCheckOutline,
-    IconServerNetworkAlt,
-    IconStack2
-} from "../Icons/index";
+import {Box, Database, Layers, Network, Settings} from "lucide-react";
 import Version from "./Version";
 
 interface SidebarProps {
@@ -20,7 +14,7 @@ function Sidebar(_: SidebarProps) {
         <div className="flex h-screen w-16 flex-col justify-between bg-base-100 z-50">
             <div>
                 <div className="inline-flex size-16 items-center justify-center">
-          <span className="grid size-10 place-content-center rounded-lg tooltip tooltip-right hover:tooltip-open"
+          <span className="grid size-10 place-content-center rounded-lg tooltip tooltip-right"
                 data-tip="Dockyard - Beatiful, Simple & Fast Docker Client">
             <img src="/logo.png" alt="" srcSet=""/>
           </span>
@@ -32,10 +26,10 @@ function Sidebar(_: SidebarProps) {
                             <li>
                                 <Link
                                     to="/"
-                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right hover:tooltip-open`}
+                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right`}
                                     data-tip="Containers"
                                 >
-                                    <IconContainerTwentyFour className="size-6 opacity-75"/>
+                                    <Box className="size-6 opacity-75"/>
 
                                 </Link>
                             </li>
@@ -43,10 +37,10 @@ function Sidebar(_: SidebarProps) {
                             <li>
                                 <Link
                                     to="/images"
-                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/images' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right hover:tooltip-open`}
+                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/images' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right`}
                                     data-tip="Images"
                                 >
-                                    <IconStack2 className="size-7 opacity-75"/>
+                                    <Layers className="size-6 opacity-75"/>
 
                                 </Link>
                             </li>
@@ -54,10 +48,10 @@ function Sidebar(_: SidebarProps) {
                             <li>
                                 <Link
                                     to="/volumes"
-                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/volumes' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right hover:tooltip-open`}
+                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/volumes' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right`}
                                     data-tip="Volumes"
                                 >
-                                    <IconDatabaseCheckOutline className="size-7 opacity-75"/>
+                                    <Database className="size-6 opacity-75"/>
 
                                 </Link>
                             </li>
@@ -65,10 +59,10 @@ function Sidebar(_: SidebarProps) {
                             <li>
                                 <Link
                                     to="/networks"
-                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/networks' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right hover:tooltip-open`}
+                                    className={`group relative flex justify-center rounded px-2 py-1.5 ${location.pathname === '/networks' ? 'text-base-content bg-base-200' : 'text-gray-500'} tooltip tooltip-right`}
                                     data-tip="Networks"
                                 >
-                                    <IconServerNetworkAlt className="size-7 opacity-75"/>
+                                    <Network className="size-6 opacity-75"/>
 
                                 </Link>
                             </li>
@@ -81,10 +75,10 @@ function Sidebar(_: SidebarProps) {
                 <div className="py-4 border-t border-base-300">
                     <Link
                         to="/settings"
-                        className="group relative flex justify-center rounded px-2 py-1.5 tooltip tooltip-right hover:tooltip-open"
+                        className="group relative flex justify-center rounded px-2 py-1.5 tooltip tooltip-right"
                         data-tip="Settings"
                     >
-                        <IconBxCog className="size-5 opacity-75"/>
+                        <Settings className="size-6 opacity-75"/>
 
                     </Link>
                 </div>

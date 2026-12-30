@@ -19,7 +19,7 @@ export default function JSONSyntaxHighlighter({json}: JSONSyntaxHighlighterProps
             <SyntaxHighlighterComponent
                 language="json"
                 style={theme}
-                className="flex-grow overflow-auto"
+                className="grow overflow-auto"
                 customStyle={{
                     margin: 0,
                     height: '100%',

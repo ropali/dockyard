@@ -27,7 +27,7 @@ const toast = (() => {
                 timer: duration,
                 timerProgressBar: true,
                 icon: type,
-                background: 'oklch(var(--b2))',
+                background: 'var(--color-base-200)',
                 html: `<span class="text-base-content">${message}</span>`,
                 customClass: {
                     popup: 'toast-popup',

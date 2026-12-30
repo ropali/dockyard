@@ -5,7 +5,7 @@ import {useSettings} from '../../state/SettingsContext';
 import {getVersion} from '@tauri-apps/api/app';
 import {check, type Update} from '@tauri-apps/plugin-updater';
 import {relaunch} from '@tauri-apps/plugin-process';
-import {IconGithub} from '../../Icons/index';
+import {FaGithub} from 'react-icons/fa6';
 import Swal from 'sweetalert2';
 import {invoke} from '@tauri-apps/api/core';
 import {reteriveValue, storeValue} from '../../utils/storage';
@@ -90,7 +90,7 @@ const SettingsItem: React.FC<SettingsItemProps> = ({
                 return (
                     <input
                         type="text"
-                        className="input input-bordered w-full max-w-xs"
+                        className="input w-full max-w-xs"
                         placeholder={placeholder}
                         value={inputValue}
                         onChange={handleInputChange}
@@ -197,7 +197,7 @@ const SettingsScreen = () => {
                 title: 'Oops...',
                 text: error.message ? error.message : 'Failed to automatically update. Please install the update manually.',
                 footer: '<a target="_blank" href="https://github.com/ropali/dockyard/releases/latest">Visit Latest Release Page</a>',
-                background: 'oklch(var(--b2))',
+                background: 'var(--color-base-200)',
                 customClass: {
                     popup: 'text-base-content',
                 },
@@ -296,7 +296,7 @@ const SettingsScreen = () => {
                             rel="noopener noreferrer"
                             className="flex items-center hover:text-blue-500"
                         >
-                            <IconGithub className="size-6 text-base-content" />
+                            <FaGithub className="size-6 text-base-content" />
                         </a>
                     </div>
                 </footer>

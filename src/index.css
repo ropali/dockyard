@@ -1,3 +1,15 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@layer theme, base, components, vendor, utilities;
+
+@import "tailwindcss";
+@import "@patternfly/react-core/dist/styles/base-no-reset.css" layer(vendor);
+
+@plugin "daisyui" {
+  themes: all;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

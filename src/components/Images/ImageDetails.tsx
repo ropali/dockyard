@@ -2,7 +2,7 @@ import {invoke} from '@tauri-apps/api/core';
 import React, {useEffect, useState} from 'react';
 import toast from '../../utils/toast';
 import {useImages} from "../../state/ImagesContext";
-import {IconBxExport, IconBxTrashAlt, IconCopy} from '../../Icons';
+import {Copy, Trash2, Upload} from 'lucide-react';
 import {copyToClipboard, formatSize} from '../../utils';
 import LogoScreen from '../LogoScreen';
 import JSONSyntaxHighlighter from "../JSONSyntaxHighlighter";
@@ -49,18 +49,14 @@ function ImageDetails() {
             confirmButtonText: 'Yes',
             icon: 'warning',
             html: `
-            <div class="form-control">
-              <label class="label cursor-pointer">
-                <span class="font-bold">Force</span>
-                <input type="checkbox" checked="checked" class="checkbox" id="force-delete" />
-              </label>
-            </div>
-            <div class="form-control">
-              <label class="label cursor-pointer">
-                <span class="font-bold">Prune</span>
-                <input type="checkbox" checked="checked" class="checkbox" id="prune"/>
-              </label>
-          </div>
+            <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1">
+              <span class="font-bold">Force</span>
+              <input type="checkbox" checked="checked" class="checkbox" id="force-delete" />
+            </label>
+            <label class="flex w-full cursor-pointer items-center justify-between gap-2 py-1">
+              <span class="font-bold">Prune</span>
+              <input type="checkbox" checked="checked" class="checkbox" id="prune"/>
+            </label>
         `,
             focusConfirm: false,
             preConfirm: () => {
@@ -69,7 +65,7 @@ function ImageDetails() {
                     (document.getElementById('prune') as HTMLInputElement).checked,
                 ];
             },
-            background: 'oklch(var(--b2))',
+            background: 'var(--color-base-200)',
             customClass: {
                 popup: 'text-base-content',
             },
@@ -120,41 +116,41 @@ function ImageDetails() {
 
     return (
         <>
-            <div className="dark p-4 bg-base-100 shadow-sm rounded-md h-full overflow-x-hidden flex flex-col">
+            <div className="dark p-4 bg-base-100 shadow-xs rounded-md h-full overflow-x-hidden flex flex-col">
                 <div className="flex items-center">
                     <h1 className="text-lg font-bold mr-2">{selectedImage?.getName()}</h1>
                     <button className="rounded" onClick={() => copyToClipboard(selectedImage?.getName())}
                             title="Copy Image Name">
-                        <IconCopy className="w-4 h-4 text-gray-600"/>
+                        <Copy className="size-4 text-base-content/60"/>
                     </button>
                     <p className="ml-auto text-sm ">Size: {formatSize(selectedImage.Size)}</p>
                 </div>
                 <div className="flex items-center mb-4">
                     <p className="text-sm text mr-2">{selectedImage.getShortId()}</p>
                     <button className="rounded" onClick={() => copyToClipboard(selectedImage.Id)} title="Copy full ID">
-                        <IconCopy className="w-4 h-4 text-gray-600"/>
+                        <Copy className="size-4 text-base-content/60"/>
                     </button>
                 </div>
                 <div className="flex mb-4">
-                    <div className="tooltip tooltip-bottom hover:tooltip-open z-10" data-tip="Export">
+                    <div className="tooltip tooltip-bottom z-10" data-tip="Export">
                         <button
                             className="btn btn-square btn-sm mr-3"
                             onClick={exportImage}
                             disabled={loadingButton == "export-btn"}
                         >
                             {loadingButton == "export-btn" ? <span className="loading loading-bars loading-xs"></span> :
-                                <IconBxExport className="size-5"/>}
+                                <Upload className="size-5"/>}
                         </button>
                     </div>
 
-                    <div className="tooltip tooltip-bottom hover:tooltip-open" data-tip="Delete">
+                    <div className="tooltip tooltip-bottom" data-tip="Delete">
                         <button
                             className="btn btn-square btn-sm hover:btn-error mr-3"
                             onClick={handleDelete}
                             disabled={loadingButton == "delete-btn"}
                         >
                             {loadingButton == "delete-btn" ? <span className="loading loading-bars loading-xs"></span> :
-                                <IconBxTrashAlt className="size-5"/>}
+                                <Trash2 className="size-5"/>}
 
                         </button>
                     </div>

@@ -94,7 +94,7 @@ const ContainerEnvVars = () => {
                 <input
                     type="text"
                     placeholder="Search environment variables..."
-                    className="input input-bordered w-full"
+                    className="input w-full"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -119,7 +119,7 @@ const ContainerEnvVars = () => {
                         </thead>
                         <tbody>
                             {filteredEnvVars.map(([key, value]) => (
-                                <tr key={key} className="text-base-content hover">
+                                <tr key={key} className="text-base-content hover:bg-base-300">
                                     <td>{key}</td>
                                     <td>{value}</td>
                                     <td>

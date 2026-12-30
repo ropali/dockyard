@@ -30,7 +30,10 @@ export type Theme =
   | "winter"
   | "dim"
   | "nord"
-  | "sunset";
+  | "sunset"
+  | "caramellatte"
+  | "abyss"
+  | "silk";
 
 export const ALL_THEMES: Theme[] = [
   "light",
@@ -64,7 +67,10 @@ export const ALL_THEMES: Theme[] = [
   "winter",
   "dim",
   "nord",
-  "sunset"
+  "sunset",
+  "caramellatte",
+  "abyss",
+  "silk"
 ];
 
 export const DEFAULT_THEME: Theme = "light";

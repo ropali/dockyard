@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {IconCopy} from "../../Icons/index";
+import {Copy} from "lucide-react";
 import LogoScreen from "../LogoScreen";
 import {copyToClipboard} from "../../utils";
 import {useNetworks} from "../../state/NetworkContext";
@@ -47,7 +47,7 @@ export default function NetworkDetails(_: NetworkDetailsProps) {
     };
 
     return (
-        <div className="dark p-4 bg-base-100 shadow-sm rounded-sm h-full overflow-x-hidden flex flex-col">
+        <div className="dark p-4 bg-base-100 shadow-xs rounded-xs h-full overflow-x-hidden flex flex-col">
             <div className="flex items-center ">
                 <h1 className="text-lg font-bold mr-2">{selectedNetwork.Name}</h1>
                 <button
@@ -55,7 +55,7 @@ export default function NetworkDetails(_: NetworkDetailsProps) {
                     onClick={() => copyToClipboard(selectedNetwork.Name)}
                     title="Copy Name"
                 >
-                    <IconCopy className="w-4 h-4 "/>
+                    <Copy className="size-4"/>
                 </button>
 
             </div>
@@ -66,15 +66,15 @@ export default function NetworkDetails(_: NetworkDetailsProps) {
                     onClick={() => copyToClipboard(selectedNetwork.Id)}
                     title="Copy full ID"
                 >
-                    <IconCopy className="w-4 h-4 "/>
+                    <Copy className="size-4"/>
                 </button>
             </div>
 
 
             <div className="flex mb-4">
-                <div className="tooltip tooltip-bottom hover:tooltip-open" data-tip="Delete">
+                <div className="tooltip tooltip-bottom" data-tip="Delete">
                     {/* <button className="btn btn-square btn-sm btn-error mr-3" onClick={() => { }}>
-                        <IconBxTrashAlt className="size-5" />
+                        <Trash2 className="size-5" />
                     </button> */}
                 </div>
             </div>

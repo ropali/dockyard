@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Container } from '../../models/Container';
 import { ComposeProject } from '../../utils/docker-compose';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 interface ComposeContainerGroupProps {
     project: ComposeProject;
@@ -21,7 +22,7 @@ const SmallContainerCard = ({ container, onClick, isSelected }: {
     return (
         <div
             className={
-                `p-1.5 bg-base-100 shadow-sm rounded-md hover:shadow-md transition-shadow duration-300 cursor-pointer mb-1.5 relative 
+                `p-1.5 bg-base-100 shadow-xs rounded-md hover:shadow-md transition-shadow duration-300 cursor-pointer mb-1.5 relative 
                 ${isSelected ? 'border-l-2 border-base-content' : ''}`
             }
             onClick={onClick}
@@ -54,9 +55,7 @@ const SmallContainerCard = ({ container, onClick, isSelected }: {
                 )}
             </div>
             <div className="absolute right-1.5 top-1/2 transform -translate-y-1/2">
-                <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
-                </svg>
+                <ChevronRight className="size-4 text-gray-500" />
             </div>
         </div>
     );
@@ -96,14 +95,7 @@ const ComposeContainerGroup = ({
                     </p>
                 </div>
                 <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
-                    <svg 
-                        className={`w-5 h-5 text-gray-500 transition-transform ${isExpanded ? 'rotate-180' : ''}`} 
-                        fill="none" 
-                        stroke="currentColor" 
-                        viewBox="0 0 24 24"
-                    >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
-                    </svg>
+                    <ChevronDown className={`size-5 text-gray-500 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                 </div>
             </div>
             

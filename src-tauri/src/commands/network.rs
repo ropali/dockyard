@@ -1,12 +1,12 @@
-use bollard::models::Network;
-use bollard::network::InspectNetworkOptions;
+use bollard::models::{Network, NetworkInspect};
+use bollard::query_parameters::InspectNetworkOptions;
 use crate::state::AppState;
 
 #[tauri::command]
 pub async fn list_networks(state: tauri::State<'_, AppState>) -> Result<Vec<Network>, String> {
     state
         .docker
-        .list_networks::<String>(None)
+        .list_networks(None)
         .await
         .map_err(|e| e.to_string())
 }
@@ -15,10 +15,10 @@ pub async fn list_networks(state: tauri::State<'_, AppState>) -> Result<Vec<Netw
 pub async fn inspect_network(
     state: tauri::State<'_, AppState>,
     name: String,
-) -> Result<Network, String> {
+) -> Result<NetworkInspect, String> {
     let config = InspectNetworkOptions {
         verbose: true,
-        scope: "global",
+        scope: Some("global".to_string()),
     };
     state
         .docker

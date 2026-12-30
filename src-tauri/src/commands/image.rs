@@ -1,7 +1,9 @@
 use crate::state::AppState;
 use crate::utils::storage::get_user_home_dir;
-use bollard::image::{ListImagesOptions, RemoveImageOptions};
-use bollard::models::{HistoryResponseItem, ImageDeleteResponseItem, ImageInspect, ImageSummary};
+use bollard::query_parameters::{InspectImageOptions, ListImagesOptions, RemoveImageOptions};
+use bollard::models::{
+    ImageDeleteResponseItem, ImageHistoryResponseItem, ImageInspect, ImageSummary,
+};
 use futures_util::StreamExt;
 use std::io::ErrorKind;
 use tokio::fs::File;
@@ -16,7 +18,7 @@ pub async fn list_images(state: tauri::State<'_, AppState>) -> Result<Vec<ImageS
 
     state
         .docker
-        .list_images::<String>(options)
+        .list_images(options)
         .await
         .map_err(|e| e.to_string())
 }
@@ -28,7 +30,7 @@ pub async fn image_info(
 ) -> Result<ImageInspect, String> {
     state
         .docker
-        .inspect_image(&name)
+        .inspect_image(&name, None::<InspectImageOptions>)
         .await
         .map_err(|e| e.to_string())
 }
@@ -37,7 +39,7 @@ pub async fn image_info(
 pub async fn image_history(
     state: tauri::State<'_, AppState>,
     name: String,
-) -> Result<Vec<HistoryResponseItem>, String> {
+) -> Result<Vec<ImageHistoryResponseItem>, String> {
     state
         .docker
         .image_history(&name)
@@ -81,7 +83,7 @@ pub async fn export_image(
     match file_result {
         Ok(mut file) => {
             // Proceed with writing to the file
-            let mut stream = state.docker.export_image(&image_name);
+            let mut stream = state.docker.export_image(&image_name, None::<bollard::query_parameters::ExportImageOptions>);
             while let Some(response) = stream.next().await {
                 file.write_all(&response.unwrap()).await.unwrap();
             }

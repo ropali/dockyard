@@ -1,7 +1,7 @@
 use crate::state::AppState;
 use crate::utils::storage::get_user_download_dir;
 use crate::utils::terminal::{get_terminal, open_terminal};
-use bollard::container::{
+use bollard::query_parameters::{
     ListContainersOptions, LogsOptions, RemoveContainerOptions, RenameContainerOptions,
     StatsOptions, TopOptions,
 };
@@ -18,7 +18,7 @@ use tokio::io::AsyncWriteExt;
 pub async fn fetch_containers(
     state: tauri::State<'_, AppState>,
 ) -> Result<Vec<ContainerSummary>, String> {
-    let opts = ListContainersOptions::<String> {
+    let opts = ListContainersOptions {
         all: true,
         ..Default::default()
     };
@@ -38,9 +38,9 @@ pub async fn get_container(
     let mut list_container_filters = HashMap::new();
     list_container_filters.insert(String::from("id"), vec![c_id]);
 
-    let opts = ListContainersOptions::<String> {
+    let opts = ListContainersOptions {
         all: true,
-        filters: list_container_filters,
+        filters: Some(list_container_filters),
         ..Default::default()
     };
 
@@ -76,7 +76,7 @@ pub async fn stream_docker_logs(
 ) -> Result<(), String> {
     state.cancel_logs.store(false, Ordering::Relaxed);
 
-    let mut stream = state.docker.logs::<String>(
+    let mut stream = state.docker.logs(
         &container_name,
         Some(LogsOptions {
             follow: true,
@@ -136,9 +136,9 @@ pub async fn container_operation(
     let mut list_container_filters = std::collections::HashMap::new();
     list_container_filters.insert(String::from("name"), vec![container_name.clone()]);
 
-    let opts = ListContainersOptions::<String> {
+    let opts = ListContainersOptions {
         all: true,
-        filters: list_container_filters,
+        filters: Some(list_container_filters),
         ..Default::default()
     };
 
@@ -152,7 +152,7 @@ pub async fn container_operation(
 
     let res = match op_type.as_str() {
         "start" => match docker
-            .start_container::<String>(&container_name, None)
+            .start_container(&container_name, None)
             .await
         {
             Ok(_) => Ok("Container started".to_string()),
@@ -235,7 +235,7 @@ pub async fn rename_container(
     name: String,
     new_name: String,
 ) -> Result<String, String> {
-    let opts = RenameContainerOptions { name: &new_name };
+    let opts = RenameContainerOptions { name: new_name.clone() };
     state
         .docker
         .rename_container(&name, opts)
@@ -287,7 +287,9 @@ pub async fn get_container_processes(
     state: tauri::State<'_, AppState>,
     container: String,
 ) -> Result<Vec<Vec<String>>, String> {
-    let options = Some(TopOptions { ps_args: "aux" });
+    let options = Some(TopOptions {
+        ps_args: "aux".to_string(),
+    });
 
     let result = state.docker.top_processes(&container, options).await;
 

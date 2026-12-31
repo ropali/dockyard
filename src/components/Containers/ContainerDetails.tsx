@@ -14,6 +14,7 @@ import Swal, { SweetAlertResult } from 'sweetalert2';
 import toast from '../../utils/toast';
 import ContainerProcesses from './ContainerProcesses';
 import ContainerEnvVars from './ContainerEnvVars';
+import TerminalComponent from '../Terminal';
 import { IconButton, StatusPill, TabBar } from '../ui';
 import { copyToClipboard } from '../../utils';
 
@@ -28,7 +29,7 @@ type LoadingButtonType =
   | 'exec'
   | null;
 
-type Tab = 'LOGS' | 'INFO' | 'STATS' | 'PROCESSES' | 'ENV_VARS'
+type Tab = 'LOGS' | 'INFO' | 'STATS' | 'PROCESSES' | 'ENV_VARS' | 'TERMINAL'
 
 type ActionType = 'start' | 'stop' | 'restart' | 'exec' | 'web';
 
@@ -236,6 +237,8 @@ const ContainerDetails: React.FC = () => {
         return <ContainerProcesses />;
       case 'ENV_VARS':
         return <ContainerEnvVars />;
+      case 'TERMINAL':
+        return <TerminalComponent />;
       default:
         return null;
     }
@@ -377,6 +380,7 @@ const ContainerDetails: React.FC = () => {
               { id: 'STATS', label: 'Stats' },
               { id: 'PROCESSES', label: 'Processes' },
               { id: 'ENV_VARS', label: 'Env vars' },
+              { id: 'TERMINAL', label: 'Terminal' },
             ]}
             active={activeTab}
             onChange={setActiveTab}
@@ -384,7 +388,15 @@ const ContainerDetails: React.FC = () => {
         </div>
       </header>
 
-      <div className="pane-body pt-5">{renderContent()}</div>
+      <div
+        className={
+          activeTab === 'TERMINAL'
+            ? 'flex min-h-0 flex-1 flex-col px-6 pb-6 pt-5'
+            : 'pane-body pt-5'
+        }
+      >
+        {renderContent()}
+      </div>
     </div>
   );
 };

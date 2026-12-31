@@ -256,6 +256,16 @@
   }
 }
 
+/* Interactive container terminal */
+.terminal-host .xterm {
+  height: 100%;
+  padding: 10px 12px;
+}
+
+.terminal-host .xterm-viewport {
+  background-color: transparent !important;
+}
+
 /* SweetAlert dialogs and toasts follow the active daisyUI theme */
 .swal2-popup {
   background: var(--color-base-100) !important;

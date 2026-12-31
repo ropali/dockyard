@@ -1,11 +1,24 @@
+use std::collections::HashMap;
+use std::pin::Pin;
 use std::sync::{atomic::AtomicBool, Arc, RwLock};
 
 use bollard::Docker;
+use tokio::io::AsyncWrite;
+use tokio::sync::Mutex as AsyncMutex;
+
+pub type TerminalInput = Arc<AsyncMutex<Pin<Box<dyn AsyncWrite + Send>>>>;
+
+pub struct TerminalSession {
+    pub exec_id: String,
+    pub input: TerminalInput,
+    pub cancel: Arc<AtomicBool>,
+}
 
 pub struct AppState {
     docker: Arc<RwLock<Option<Docker>>>,
     pub cancel_stats: Arc<AtomicBool>,
     pub cancel_logs: Arc<AtomicBool>,
+    pub terminal_sessions: Arc<AsyncMutex<HashMap<String, TerminalSession>>>,
 }
 
 impl AppState {
@@ -14,6 +27,7 @@ impl AppState {
             docker: Arc::new(RwLock::new(None)),
             cancel_stats: Arc::new(AtomicBool::new(false)),
             cancel_logs: Arc::new(AtomicBool::new(false)),
+            terminal_sessions: Arc::new(AsyncMutex::new(HashMap::new())),
         }
     }
 

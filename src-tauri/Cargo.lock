@@ -658,6 +658,7 @@ dependencies = [
 name = "dockyard"
 version = "0.7.0"
 dependencies = [
+ "base64 0.23.1",
  "bollard",
  "futures-util",
  "open",

@@ -5,7 +5,9 @@ use crate::commands::container::{container_operation, container_stats, delete_co
 use crate::commands::extra::{cancel_stream, get_version, ping};
 use crate::commands::image::{delete_image, export_image, image_history, image_info, list_images, tag_image};
 use crate::commands::network::{inspect_network, list_networks};
-use crate::commands::terminal::get_available_terminals;
+use crate::commands::terminal::{
+    close_terminal, get_available_terminals, resize_terminal, start_terminal, write_terminal,
+};
 use crate::commands::volume::{delete_volume, inspect_volume, list_volumes};
 use crate::state::AppState;
 use crate::utils::storage::setup_storage;
@@ -56,7 +58,11 @@ fn main() {
             rename_container,
             export_container,
             delete_container,
-            get_container_processes
+            get_container_processes,
+            start_terminal,
+            write_terminal,
+            resize_terminal,
+            close_terminal
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

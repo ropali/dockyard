@@ -656,7 +656,7 @@ dependencies = [
 
 [[package]]
 name = "dockyard"
-version = "0.4.1"
+version = "0.7.0"
 dependencies = [
  "bollard",
  "futures-util",

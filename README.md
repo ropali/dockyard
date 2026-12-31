@@ -43,6 +43,7 @@ Dockyard is a modern, fast, and user-friendly Docker client for Linux, macOS and
 - **Docker Compose Integration**: Containers created with Docker Compose are automatically grouped by project and displayed in collapsible groups.
 - **Terminal inside container**: Open a shell inside a container using any supported terminal app installed on your system.
 - **Log Viewer**: Integrated log viewer for real-time container logs with search, wrap and scroll controls.
+- **Custom Docker Connections**: Connect to local or remote Docker daemons over Unix sockets, TCP, SSH, named pipes and TLS.
 - **Volumes and Networks**: Inspect volumes, attached containers and Docker network configuration.
 - **Multi Themes**: Many themes to choose from, with the interface adapting to the selected theme.
 - **Fast and Lightweight**: Built with Rust for speed, reliability and a small release footprint.
@@ -64,6 +65,7 @@ Dockyard is a modern, fast, and user-friendly Docker client for Linux, macOS and
 - Node.js >= v20.11.1 (for development and building from source)
 - Rust >= 1.79.0 (for building from source)
 - On Linux, the OpenSSL runtime library is required (for updater TLS; install `libssl-dev` when building from source)
+- An SSH client (`ssh`) is required when using `ssh://` Docker hosts on Linux and macOS
 
 ### Install Dockyard
 
@@ -148,8 +150,21 @@ Dockyard is designed to be simple and intuitive. Once installed, launch the appl
 - **Select and bulk delete**: Click **Select** in the Containers or Volumes header, choose items (or use **Select all**), then use **Delete selected**.
 - **Tag Docker images**: Click **Select** in the Images header, choose one or more images, then click **Tag** to add a new Docker repository tag.
 - **Container terminal**: Choose your preferred terminal in Settings. Dockyard automatically detects supported terminals installed on your system.
+- **Custom Docker host**: In Settings, enter a socket or daemon URL to connect to another Docker daemon. Leave it empty to use the default Docker socket or context.
 - **Inspect and search**: Open any container, image, volume or network to inspect its configuration. The JSON inspector supports search with next/previous match navigation.
 - **Themes**: Pick any of the built-in themes in Settings. The interface, logs and charts follow the active theme.
+
+### Custom Docker Connections
+
+Configure a custom Docker host under **Settings → Docker connection**:
+
+- `unix:///var/run/docker.sock` or a bare path like `/var/run/docker.sock` — Unix socket
+- `tcp://192.168.1.10:2375` or `http://192.168.1.10:2375` — unencrypted TCP
+- `https://server:2376` — TLS (certs are read from `DOCKER_CERT_PATH`, or `~/.docker` if unset, expecting `ca.pem`, `cert.pem` and `key.pem`)
+- `ssh://user@server` — remote daemon over SSH (Linux/macOS; requires `ssh` locally and Docker CLI access remotely)
+- `npipe:////./pipe/docker_engine` — Windows named pipe
+
+Dockyard validates the connection before applying it. You can also enter just `host:port` for TCP or `user@server` for SSH.
 
 ### Docker Compose Support
 

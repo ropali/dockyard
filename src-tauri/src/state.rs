@@ -169,9 +169,16 @@ fn host_label(host: Option<&str>) -> String {
 
 fn connection_error(host: Option<&str>, error: &BollardError) -> String {
     match error {
-        BollardError::UnsupportedURISchemeError { uri } => format!(
-            "Unsupported Docker host URL: {uri}. Use unix://, tcp://, http://, https://, ssh://, or npipe://."
-        ),
+        BollardError::UnsupportedURISchemeError { uri } => {
+            #[cfg(not(unix))]
+            if uri.starts_with("ssh://") {
+                return "SSH Docker connections are not supported on Windows. Forward the remote Docker socket over SSH and connect via tcp:// or https:// instead.".to_string();
+            }
+
+            format!(
+                "Unsupported Docker host URL: {uri}. Use unix://, tcp://, http://, https://, ssh://, or npipe://."
+            )
+        }
         BollardError::CertPathError { path } => format!(
             "Failed to connect to {}: Docker TLS certificate or key not found or invalid at {}. Set DOCKER_CERT_PATH or place ca.pem, cert.pem and key.pem in ~/.docker.",
             host_label(host),

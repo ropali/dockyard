@@ -18,7 +18,7 @@ serde_json = "1.0.157"
 tokio = { version = "1.55.1", features = ["rt", "rt-multi-thread", "macros", "io-util", "sync", "time"] }
 
 open = { version = "5.4.5" }
-bollard = { version = "0.22.0", features = ["ssh", "ssl"] }
+bollard = { version = "0.22.0", features = ["ssl"] }
 futures-util = "0.3.34"
 base64 = "0.23"
 
@@ -40,3 +40,7 @@ strip = true
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["native-tls", "system-proxy", "zip"] }
+
+# Bollard's SSH transport depends on the openssh crate, which only builds on Unix.
+[target.'cfg(unix)'.dependencies]
+bollard = { version = "0.22.0", features = ["ssh"] }

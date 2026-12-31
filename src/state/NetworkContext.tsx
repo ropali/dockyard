@@ -1,7 +1,8 @@
-import React, { createContext, useState, useContext, useCallback } from 'react';
+import React, { createContext, useState, useContext, useCallback, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 
 import { Network } from '../models/Network';
+import { DOCKER_HOST_CHANGED_EVENT } from '../constants';
 
 
 interface NetworkContextType {
@@ -21,6 +22,15 @@ export function NetworksProvider({ children }: { children: React.ReactNode }): J
         const networkData = await invoke<any[]>('list_networks');
         const networkInstances = networkData.map(data => new Network(data));
         setNetworks(networkInstances);
+    }, []);
+
+    useEffect(() => {
+        const handleDockerHostChanged = () => {
+            setNetworks([]);
+            setSelectedNetwork(null);
+        };
+        window.addEventListener(DOCKER_HOST_CHANGED_EVENT, handleDockerHostChanged);
+        return () => window.removeEventListener(DOCKER_HOST_CHANGED_EVENT, handleDockerHostChanged);
     }, []);
 
     return (

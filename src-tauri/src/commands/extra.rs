@@ -24,3 +24,11 @@ pub async fn get_version(state: tauri::State<'_, AppState>) -> Result<SystemVers
 pub async fn ping(state: tauri::State<'_, AppState>) -> Result<String, String> {
     state.docker()?.ping().await.map_err(|e| {e.to_string()})
 }
+
+#[tauri::command]
+pub async fn set_docker_host(
+    state: tauri::State<'_, AppState>,
+    host: Option<String>,
+) -> Result<(), String> {
+    state.apply_docker_host(host).await
+}

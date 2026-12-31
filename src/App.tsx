@@ -26,7 +26,7 @@ const App: React.FC = () => {
             // DO NOTHING
         }).catch((e: unknown) => {
             const reason = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
-            navigate("/error", {state: {message: `Start Docker and make sure the socket is available.\n\n${reason}`}});
+            navigate("/error", {state: {message: `Make sure Docker is running and the configured socket is available.\n\n${reason}`}});
         });
     }
 

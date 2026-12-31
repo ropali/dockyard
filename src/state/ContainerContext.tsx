@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Container } from '../models/Container';
+import { DOCKER_HOST_CHANGED_EVENT } from '../constants';
 
 /**
  * ContainerContextType is the type definition for the ContainerContext.
@@ -75,6 +76,16 @@ export function ContainerProvider({ children }: { children: React.ReactNode }): 
             setIsLoading(false);
         }
     }, [selectedContainer]);
+
+    useEffect(() => {
+        const handleDockerHostChanged = () => {
+            setContainers([]);
+            setSelectedContainer(null);
+            setError(null);
+        };
+        window.addEventListener(DOCKER_HOST_CHANGED_EVENT, handleDockerHostChanged);
+        return () => window.removeEventListener(DOCKER_HOST_CHANGED_EVENT, handleDockerHostChanged);
+    }, []);
 
     return (
         <ContainerContext.Provider

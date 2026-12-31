@@ -1,7 +1,8 @@
 // @ts-ignore
-import React, { createContext, useState, useContext, useCallback } from 'react';
+import React, { createContext, useState, useContext, useCallback, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Image } from '../models/Image';
+import { DOCKER_HOST_CHANGED_EVENT } from '../constants';
 
 interface ImageContextType {
   images: Image[];
@@ -23,6 +24,15 @@ export function ImagesProvider({ children }: { children: React.ReactNode }): JSX
     setSelectedImage((previous) =>
       previous ? mappedImages.find((image) => image.Id === previous.Id) ?? previous : previous,
     );
+  }, []);
+
+  useEffect(() => {
+    const handleDockerHostChanged = () => {
+      setImages([]);
+      setSelectedImage(null);
+    };
+    window.addEventListener(DOCKER_HOST_CHANGED_EVENT, handleDockerHostChanged);
+    return () => window.removeEventListener(DOCKER_HOST_CHANGED_EVENT, handleDockerHostChanged);
   }, []);
 
   return (

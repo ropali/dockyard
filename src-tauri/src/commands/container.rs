@@ -179,7 +179,8 @@ pub async fn container_operation(
         }
         "exec" => {
             let terminal = get_terminal(&app_handle).await.map_err(|e| e.to_string())?;
-            match open_terminal(&terminal, Some("exec"), Some(&container_name)) {
+            let docker_host = state.docker_host();
+            match open_terminal(&terminal, Some("exec"), Some(&container_name), docker_host.as_deref()) {
                 Ok(_) => Ok("Opening terminal".to_string()),
                 Err(e) => {
                     let error_msg = e.to_string();

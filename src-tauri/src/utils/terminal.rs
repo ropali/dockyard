@@ -284,14 +284,31 @@ pub async fn get_terminal(app: &AppHandle<Wry>) -> Result<Terminal, String> {
     Ok(default_terminal)
 }
 
+fn shell_quote(value: &str) -> String {
+    #[cfg(target_os = "windows")]
+    {
+        format!("\"{}\"", value.replace('"', "\\\""))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        format!("'{}'", value.replace('\'', "'\\''"))
+    }
+}
+
 pub fn open_terminal(
     term_app: &Terminal,
     command: Option<&str>,
     container_name: Option<&str>,
+    docker_host: Option<&str>,
 ) -> Result<String, String> {
+    let docker = match docker_host {
+        Some(host) => format!("docker -H {}", shell_quote(host)),
+        None => "docker".to_string(),
+    };
+
     let command = match command {
         Some("exec") => match container_name {
-            Some(container) => format!("docker exec -it {} sh", container),
+            Some(container) => format!("{docker} exec -it {} sh", container),
             None => return Err("Container name must be provided for 'exec' command".to_string()),
         },
         Some(cmd) => cmd.to_string(),

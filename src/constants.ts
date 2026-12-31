@@ -75,6 +75,8 @@ export const ALL_THEMES: Theme[] = [
 
 export const DEFAULT_THEME: Theme = "light";
 
+export const DOCKER_HOST: string = "docker_host";
+export const DOCKER_HOST_CHANGED_EVENT: string = "docker-host-changed";
 export const DOCKER_TERMINAL: string = "docker_terminal";
 
 export const DOCKER_SERVICE_PING_INTERVAL: number = 5000;

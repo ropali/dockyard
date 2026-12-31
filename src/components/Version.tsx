@@ -1,20 +1,28 @@
-import React, {useEffect, useState} from "react";
+import React, {useCallback, useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/core";
+import {DOCKER_HOST_CHANGED_EVENT} from "../constants";
 
 export default function Version(): JSX.Element {
     const [version, setVersion] = useState<string>("");
     const [isAvailable, setIsAvailable] = useState<boolean>(true);
 
-    useEffect(() => {
+    const loadVersion = useCallback(() => {
         invoke<Record<string, string>>('get_version')
             .then((res) => {
                 setVersion(res?.Version ?? "");
                 setIsAvailable(true);
             })
             .catch(() => {
+                setVersion("");
                 setIsAvailable(false);
             });
     }, []);
+
+    useEffect(() => {
+        loadVersion();
+        window.addEventListener(DOCKER_HOST_CHANGED_EVENT, loadVersion);
+        return () => window.removeEventListener(DOCKER_HOST_CHANGED_EVENT, loadVersion);
+    }, [loadVersion]);
 
     const label = version ? `Docker ${version}` : isAvailable ? 'Docker engine' : 'Engine offline';
 

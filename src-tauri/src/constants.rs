@@ -1,4 +1,5 @@
 pub const STORAGE_NAME: &str = "store.bin";
+pub const DOCKER_HOST: &str = "docker_host";
 pub const DOCKER_TERMINAL: &str = "docker_terminal";
 
 pub const MACOS_COMMAND_TEMPLATE: &str = r#"

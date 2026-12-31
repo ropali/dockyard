@@ -65,13 +65,16 @@ pub async fn fetch_container_info(
         .map_err(|e| e.to_string())
 }
 
+const INITIAL_LOG_TAIL_LINES: &str = "500";
+
 #[tauri::command]
 pub async fn stream_docker_logs(
     state: tauri::State<'_, AppState>,
     app_handle: tauri::AppHandle,
     container_name: String,
 ) -> Result<(), String> {
-    state.cancel_logs.store(false, Ordering::Relaxed);
+    // Only the most recent log stream is allowed to emit events.
+    let stream_id = state.log_stream_id.fetch_add(1, Ordering::Relaxed) + 1;
 
     let docker = state.docker()?;
     let mut stream = docker.logs(
@@ -80,20 +83,27 @@ pub async fn stream_docker_logs(
             follow: true,
             stdout: true,
             stderr: false,
+            tail: INITIAL_LOG_TAIL_LINES.to_string(),
             ..Default::default()
         }),
     );
 
     while let Some(msg) = stream.next().await {
-        if state.cancel_logs.load(Ordering::Relaxed) {
+        if state.log_stream_id.load(Ordering::Relaxed) != stream_id {
             break;
         }
 
-        let log = msg.unwrap().to_string();
-
-        app_handle
-            .emit("log_chunk", log)
-            .expect("Failed to emit log chunk");
+        match msg {
+            Ok(log) => {
+                if app_handle.emit("log_chunk", log.to_string()).is_err() {
+                    break;
+                }
+            }
+            Err(error) => {
+                eprintln!("Failed to stream logs: {error}");
+                break;
+            }
+        }
     }
 
     Ok(())

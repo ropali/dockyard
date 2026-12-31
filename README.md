@@ -50,6 +50,7 @@ Dockyard is a modern, fast, and user-friendly Docker client for Linux, macOS and
 ## Screenshots
 
 ![Containers](https://i.ibb.co/W4f5fSyf/swash-2026-12-30-20-08-17.png")
+![Terminal](https://i.ibb.co/BHJVqkFK/terminal-2026-12-31-12-54-33.png)
 ![Images](https://i.ibb.co/HTZkRcBF/swash-2026-12-30-20-08-56-copy.png)
 
 

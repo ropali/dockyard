@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
-import React, { useEffect, useState } from 'react';
-import { listen, Event } from '@tauri-apps/api/event';
+import React, { useEffect, useRef, useState } from 'react';
+import { listen, Event, type UnlistenFn } from '@tauri-apps/api/event';
 
 import LogsViewer from '../LogsViewer';
 import { Box, CirclePlay, CircleStop, Copy, Ellipsis, Globe, RotateCw, Terminal, Trash2, Upload } from 'lucide-react';
@@ -14,6 +14,7 @@ import Swal, { SweetAlertResult } from 'sweetalert2';
 import toast from '../../utils/toast';
 import ContainerProcesses from './ContainerProcesses';
 import ContainerEnvVars from './ContainerEnvVars';
+import TerminalComponent from '../Terminal';
 import { IconButton, StatusPill, TabBar } from '../ui';
 import { copyToClipboard } from '../../utils';
 
@@ -28,15 +29,18 @@ type LoadingButtonType =
   | 'exec'
   | null;
 
-type Tab = 'LOGS' | 'INFO' | 'STATS' | 'PROCESSES' | 'ENV_VARS'
+type Tab = 'LOGS' | 'INFO' | 'STATS' | 'PROCESSES' | 'ENV_VARS' | 'TERMINAL'
 
 type ActionType = 'start' | 'stop' | 'restart' | 'exec' | 'web';
+
+const MAX_LOG_LINES = 5000;
 
 const ContainerDetails: React.FC = () => {
   const { selectedContainer, refreshSelectedContainer, setSelectedContainer } =
     useContainers();
 
   const [activeTab, setActiveTab] = useState<Tab>('LOGS');
+  const [terminalMounted, setTerminalMounted] = useState(false);
 
   const [info, setInfo] = useState<any>('');
   const [logs, setLogs] = useState<string[]>([]);
@@ -44,6 +48,7 @@ const ContainerDetails: React.FC = () => {
   const [isContainerRunning, setIsContainerRunning] = useState<boolean>(false);
 
   const [loadingButton, setLoadingButton] = useState<LoadingButtonType>(null);
+  const pendingLogsRef = useRef<string[]>([]);
 
   // @ts-ignore
   useEffect(() => {
@@ -51,23 +56,71 @@ const ContainerDetails: React.FC = () => {
       setIsContainerRunning(
         selectedContainer.Status.toLowerCase().includes('up')
       );
-
-      setLogs([]); // Clear logs before subscribing
-
-      const unlistenLogs = listen<string>('log_chunk', (event: Event<string>) => {
-        const sanitizedLog = sanitizeLog(event.payload);
-        setLogs((prevLogs) => [...prevLogs, sanitizedLog]);
-      });
-
-      invoke('stream_docker_logs', {
-        containerName: selectedContainer.getName(),
-      });
-
-      return () => {
-        unlistenLogs.then((f) => f());
-      };
     }
   }, [selectedContainer]);
+
+  useEffect(() => {
+    if (activeTab !== 'LOGS' || !selectedContainer) {
+      return;
+    }
+
+    let cancelled = false;
+    let unlistenLogs: UnlistenFn | null = null;
+    let flushFrame: number | null = null;
+    const pendingLogs = pendingLogsRef.current;
+    pendingLogs.length = 0;
+    setLogs([]);
+
+    const flushLogs = () => {
+      flushFrame = null;
+      if (pendingLogs.length === 0) return;
+      const batch = pendingLogs.splice(0, pendingLogs.length);
+      setLogs((previousLogs) => {
+        const nextLogs = previousLogs.concat(batch);
+        return nextLogs.length > MAX_LOG_LINES
+          ? nextLogs.slice(nextLogs.length - MAX_LOG_LINES)
+          : nextLogs;
+      });
+    };
+
+    const scheduleFlush = () => {
+      if (flushFrame !== null) return;
+      flushFrame = window.requestAnimationFrame(flushLogs);
+    };
+
+    const setupLogStream = async () => {
+      try {
+        const off = await listen<string>('log_chunk', (event: Event<string>) => {
+          pendingLogs.push(sanitizeLog(event.payload));
+          scheduleFlush();
+        });
+        if (cancelled) {
+          off();
+          return;
+        }
+        unlistenLogs = off;
+        await invoke('stream_docker_logs', {
+          containerName: selectedContainer.getName(),
+        });
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Error streaming logs:', error);
+        }
+      }
+    };
+
+    void setupLogStream();
+
+    return () => {
+      cancelled = true;
+      if (flushFrame !== null) {
+        window.cancelAnimationFrame(flushFrame);
+      }
+      pendingLogs.length = 0;
+      unlistenLogs?.();
+      invoke('cancel_stream', { streamType: 'logs' }).catch(() => {});
+    };
+  }, [selectedContainer, activeTab]);
 
   useEffect(() => {
     if (activeTab === 'INFO' && selectedContainer) {
@@ -84,7 +137,6 @@ const ContainerDetails: React.FC = () => {
 
       return () => {
         clearInterval(intervalId);
-        invoke('cancel_stream', { streamType: 'logs' });
       };
     }
   }, [selectedContainer]);
@@ -377,6 +429,11 @@ const ContainerDetails: React.FC = () => {
               { id: 'STATS', label: 'Stats' },
               { id: 'PROCESSES', label: 'Processes' },
               { id: 'ENV_VARS', label: 'Env vars' },
+              {
+                id: 'TERMINAL',
+                label: 'Terminal',
+                onIntent: () => setTerminalMounted(true),
+              },
             ]}
             active={activeTab}
             onChange={setActiveTab}
@@ -384,7 +441,20 @@ const ContainerDetails: React.FC = () => {
         </div>
       </header>
 
-      <div className="pane-body pt-5">{renderContent()}</div>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {activeTab !== 'TERMINAL' && (
+          <div className="pane-body pt-5">{renderContent()}</div>
+        )}
+        {activeTab === 'TERMINAL' ? (
+          <div className="flex min-h-0 flex-1 flex-col px-6 pb-6 pt-5">
+            <TerminalComponent active />
+          </div>
+        ) : terminalMounted ? (
+          <div className="pointer-events-none invisible absolute inset-0 flex min-h-0 flex-col px-6 pb-6 pt-5">
+            <TerminalComponent active={false} />
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 };

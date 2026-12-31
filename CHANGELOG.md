@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.1] - 2026-12-31
+
+### 🐛 Bug Fixes
+
+- *(build)* Limit bollard ssh feature to unix targets for Windows builds
+
 ## [0.8.0] - 2026-12-31
 
 ### 🚀 Features

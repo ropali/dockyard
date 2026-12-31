@@ -1,6 +1,6 @@
 [package]
 name = "dockyard"
-version = "0.8.0"
+version = "0.8.1"
 description = "Beautifull, Fast & Simple Docker Client"
 authors = ["ropali"]
 edition = "2021"

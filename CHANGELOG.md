@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] - 2026-12-31
+
+### 🚀 Features
+
+- Integrated terminal support (#44)
+- *(docker)* Support custom Docker daemon hosts including SSH and TLS
+
+### 📚 Documentation
+
+- Update README for current features and release workflow
+
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* Add release automation script
+
 ## [0.7.0] - 2026-12-31
 
 ### 🚀 Features

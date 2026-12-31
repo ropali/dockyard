@@ -22,9 +22,7 @@ bollard = "0.22.0"
 futures-util = "0.3.34"
 
 tauri-plugin-store = "2.5.1"
-tauri-plugin-fs = "2.8.0"
 tauri-plugin-process = "2.4.0"
-tauri-plugin-shell = "2.6.0"
 
 
 [features]
@@ -33,7 +31,11 @@ custom-protocol = ["tauri/custom-protocol"]
 
 
 [profile.release]
-lto = true
+lto = "fat"
+codegen-units = 1
+opt-level = "z"
+panic = "abort"
+strip = true
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-tauri-plugin-updater = "2.14.1"
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["native-tls", "system-proxy", "zip"] }

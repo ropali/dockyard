@@ -2,7 +2,7 @@
   <img src="public/banner.png" />
 </h1>
 <p>
-Dockyard is a modern, fast, and user-friendly Docker client designed to simplify container management on Linux. Built with Rust + Tauri and React.js, Dockyard offers a sleek interface and powerful features, making it easier than ever to work with Docker containers.
+Dockyard is a modern, fast, and user-friendly Docker client for Linux, macOS and Windows. Built with Rust + Tauri and React.js, Dockyard offers a polished interface for managing containers, images, volumes and networks.
 </p>
 
 
@@ -34,37 +34,41 @@ Dockyard is a modern, fast, and user-friendly Docker client designed to simplify
 
 ## Key Features
 
-- **Intuitive UI**: A clean and simple interface designed for both beginners and advanced users.
-- **Real-time Stats**: Monitor container stats in real-time with beautiful charts and graphs.
-- **Container Management**: Easily start, stop, and remove containers with just a few clicks.
-- **Docker Compose Integration**: Containers created with Docker Compose are automatically grouped by project and displayed in collapsible dropdowns.
-- **Terminal inside container**: Open shell inside the docker container using your favourite terminal app.
-- **Log Viewer**: Integrated log viewer for real-time container logs with PatternFly support.
-- **Fast Performance**: Built with Rust for speed and reliability.
-- **Multi Themes**: Many themes to choose from.
+- **Intuitive UI**: A clean master-detail interface designed for both beginners and advanced users.
+- **Container Management**: Inspect, start, stop, restart and remove containers with just a few clicks.
+- **Multi-select Actions**: Select multiple containers or volumes to delete them in bulk.
+- **Docker Image Tagging**: Select one or more images and add Docker repository tags.
+- **Real-time Stats**: Monitor CPU, memory, block I/O and network usage with live, theme-aware charts.
+- **Container Inspector**: Browse configuration JSON with search, and inspect processes, environment variables and layer history.
+- **Docker Compose Integration**: Containers created with Docker Compose are automatically grouped by project and displayed in collapsible groups.
+- **Terminal inside container**: Open a shell inside a container using any supported terminal app installed on your system.
+- **Log Viewer**: Integrated log viewer for real-time container logs with search, wrap and scroll controls.
+- **Volumes and Networks**: Inspect volumes, attached containers and Docker network configuration.
+- **Multi Themes**: Many themes to choose from, with the interface adapting to the selected theme.
+- **Fast and Lightweight**: Built with Rust for speed, reliability and a small release footprint.
 
 ## Screenshots
 
-![Containers](https://i.ibb.co/sp6rbCML/image.png)
-![Stats](https://i.ibb.co/hX6PSnz/Screenshot-from-2024-11-14-17-37-20.png)
-![Different Theme](https://i.ibb.co/5hCsgc9/Screenshot-from-2024-11-14-17-40-09.png)
+![Containers](https://i.ibb.co/W4f5fSyf/swash-2026-12-30-20-08-17.png")
+![Images](https://i.ibb.co/HTZkRcBF/swash-2026-12-30-20-08-56-copy.png)
 
 
 ## Installation
 
 ### Prerequisites
 
-- Linux/Mac
-- [Tauri](https://tauri.app/start/prerequisites/) (for development and building from source)
+- Linux, macOS or Windows
+- [Tauri prerequisites](https://tauri.app/start/prerequisites/) (for development and building from source)
 - Docker >=27.1.1 installed and running
 - Node.js >= v20.11.1 (for development and building from source)
 - Rust >= 1.79.0 (for building from source)
+- On Linux, the OpenSSL runtime library is required (for updater TLS; install `libssl-dev` when building from source)
 
 ### Install Dockyard
 
-You can download the latest release from [GitHub Releases](#) and install it using the following commands:
+You can download the latest release from [GitHub Releases](https://github.com/ropali/dockyard/releases) and install it using the following commands:
 
-#### Using .deb file
+#### Using .deb file (Debian/Ubuntu)
 ```bash
 # Download the latest .deb package
 wget https://github.com/ropali/dockyard/releases/download/vX.Y.Z/dockyard_X.Y.Z_amd64.deb
@@ -74,22 +78,30 @@ sudo dpkg -i dockyard_X.Y.Z_amd64.deb
 
 # If there are missing dependencies, run
 sudo apt-get install -f
-
 ```
 
+#### Using .rpm file (Fedora/RHEL)
+```bash
+# Download the latest .rpm package
+wget https://github.com/ropali/dockyard/releases/download/vX.Y.Z/dockyard-X.Y.Z-1.x86_64.rpm
 
+# Install the package
+sudo dnf install ./dockyard-X.Y.Z-1.x86_64.rpm
+```
 
 #### Using AppImage file
 ```bash
 # Download the latest release
-wget https://github.com/ropali/dockyard/releases/download/vX.Y.Z/dockyard-X.Y.Z.AppImage
+wget https://github.com/ropali/dockyard/releases/download/vX.Y.Z/dockyard_X.Y.Z_amd64.AppImage
 
 # Make it executable
-chmod +x dockyard-X.Y.Z.AppImage
+chmod +x dockyard_X.Y.Z_amd64.AppImage
 
 # Run Dockyard
-./dockyard-X.Y.Z.AppImage
+./dockyard_X.Y.Z_amd64.AppImage
 ```
+
+Windows (`.msi`/`.exe`) and macOS (`.dmg`) installers are available on the [Releases](https://github.com/ropali/dockyard/releases) page.
 
 #### MacOS Installation Issue
 > [!NOTE]
@@ -121,19 +133,22 @@ To build Dockyard from source, follow these steps:
 git clone https://github.com/ropali/dockyard.git
 cd dockyard
 
-# Install dependencies
-npm install
+# Install frontend dependencies
+yarn install
 
-# Build the Rust backend
-cargo build --release
-
-# Run the app in development mode
-npm run tauri dev
+# Build release bundles
+yarn tauri build
 ```
 
 ## Usage
 
-Dockyard is designed to be simple and intuitive. Once installed, launch the application and start managing your Docker containers, volumes, and networks.
+Dockyard is designed to be simple and intuitive. Once installed, launch the application and start managing your Docker containers, images, volumes, and networks.
+
+- **Select and bulk delete**: Click **Select** in the Containers or Volumes header, choose items (or use **Select all**), then use **Delete selected**.
+- **Tag Docker images**: Click **Select** in the Images header, choose one or more images, then click **Tag** to add a new Docker repository tag.
+- **Container terminal**: Choose your preferred terminal in Settings. Dockyard automatically detects supported terminals installed on your system.
+- **Inspect and search**: Open any container, image, volume or network to inspect its configuration. The JSON inspector supports search with next/previous match navigation.
+- **Themes**: Pick any of the built-in themes in Settings. The interface, logs and charts follow the active theme.
 
 ### Docker Compose Support
 
@@ -142,7 +157,7 @@ Dockyard automatically detects containers created with Docker Compose and provid
 - **Project Grouping**: Containers from the same Docker Compose project are grouped together
 - **Service Information**: Each container shows its service name from the docker-compose.yml file
 - **Collapsible Groups**: Click on a project group to expand/collapse and view individual containers
-- **Bulk Operations**: Use the "Compose" button in the top bar to expand/collapse all Docker Compose groups at once
+- **Multi-select**: Entering selection mode expands Compose groups so all services can be selected
 - **Status Overview**: Each group shows the number of running containers vs total containers
 
 #### How it Works
@@ -175,8 +190,7 @@ To set up a development environment:
 1. Clone the repository: `git clone https://github.com/ropali/dockyard.git`
 2. Navigate to the project directory: `cd dockyard`
 3. Install Node.js dependencies: `yarn install`
-4. Build the Rust backend: `cargo build --release`
-5. Run the app in development mode: `npm run tauri dev`
+4. Run the app in development mode: `yarn tauri dev`
 
 ## Releasing
 
@@ -196,9 +210,9 @@ Use `--skip-build` to skip the type check and release build, or `--help` for all
 
 ## Roadmap
 
-- **Windows and macOS Support**: Extend Dockyard to support more operating systems.
 - **Advanced Container Management**: Add features like container resource limits and custom network configurations.
-- **Adavanced image management**: Add more operations related to image management.
+- **Advanced Image Management**: Add more operations related to image management, such as registry push and pruning.
+- **Compose Actions**: Add project-level start, stop and restart controls.
 
 
 ## License

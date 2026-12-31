@@ -178,6 +178,22 @@ To set up a development environment:
 4. Build the Rust backend: `cargo build --release`
 5. Run the app in development mode: `npm run tauri dev`
 
+## Releasing
+
+Use the release script to bump the version, update `CHANGELOG.md`, verify the release build, commit, and create the release tag:
+
+```bash
+yarn release patch   # or: minor, major, 1.0.0-beta.1
+```
+
+Pass `--push` to also push the commit and tag and trigger the GitHub release workflow:
+
+```bash
+yarn release minor --push
+```
+
+Use `--skip-build` to skip the type check and release build, or `--help` for all options.
+
 ## Roadmap
 
 - **Windows and macOS Support**: Extend Dockyard to support more operating systems.

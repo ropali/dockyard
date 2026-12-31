@@ -8,6 +8,7 @@
     "build": "vite build",
     "type-check": "tsc --noEmit",
     "preview": "vite preview",
+    "release": "node scripts/release.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

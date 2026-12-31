@@ -1,24 +1,16 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {Terminal, type ITheme} from '@xterm/xterm';
 import {FitAddon} from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
-import {invoke} from '@tauri-apps/api/core';
-import {listen, type UnlistenFn} from '@tauri-apps/api/event';
+import {Channel, invoke} from '@tauri-apps/api/core';
 import {CircleAlert, Eraser, RotateCw, Terminal as TerminalIcon} from 'lucide-react';
 import {useContainers} from '../state/ContainerContext';
 import LogoScreen from './LogoScreen';
 import {StatusPill} from './ui';
 
-interface TerminalOutputPayload {
-    sessionId: string;
-    data: string;
-}
-
-interface TerminalExitPayload {
-    sessionId: string;
-    exitCode?: number | null;
-    message?: string | null;
-}
+type TerminalEvent =
+    | {kind: 'output'; data: string}
+    | {kind: 'exit'; exitCode?: number | null; message?: string | null};
 
 type TerminalStatus = 'idle' | 'connecting' | 'connected' | 'exited' | 'error';
 
@@ -68,7 +60,7 @@ function errorMessage(error: unknown): string {
     return String(error);
 }
 
-const TerminalComponent: React.FC = () => {
+const TerminalComponent: React.FC<{active: boolean}> = ({active}) => {
     const {selectedContainer} = useContainers();
     const containerName = selectedContainer?.getName() ?? '';
     const isRunning = selectedContainer?.isRunning() ?? false;
@@ -78,9 +70,12 @@ const TerminalComponent: React.FC = () => {
     const fitAddonRef = useRef<FitAddon | null>(null);
     const sessionIdRef = useRef<string | null>(null);
     const statusRef = useRef<TerminalStatus>('idle');
+    const hasOutputRef = useRef(false);
 
     const [status, setStatus] = useState<TerminalStatus>('idle');
     const [error, setError] = useState<string | null>(null);
+    const [hasOutput, setHasOutput] = useState(false);
+    const [terminalGeneration, setTerminalGeneration] = useState(0);
     const [reconnectKey, setReconnectKey] = useState(0);
 
     const changeStatus = useCallback((next: TerminalStatus) => {
@@ -94,111 +89,134 @@ const TerminalComponent: React.FC = () => {
         const host = hostRef.current;
         if (!host) return;
 
-        const terminal = new Terminal({
-            cursorBlink: true,
-            fontSize: 13,
-            fontFamily: '"RedHatMonoVF", "RedHatMono", ui-monospace, SFMono-Regular, Menlo, monospace',
-            scrollback: 5000,
-            theme: TERMINAL_THEME,
-        });
-        const fitAddon = new FitAddon();
+        let disposed = false;
+        let terminal: Terminal | null = null;
+        let fitAddon: FitAddon | null = null;
+        let inputDisposable: {dispose: () => void} | null = null;
+        let animationFrame: number | null = null;
 
-        terminal.loadAddon(fitAddon);
-        terminal.open(host);
-        fitAddon.fit();
+        // Defer to a microtask so React StrictMode's dev-only setup/cleanup
+        // cycle does not allocate and tear down an xterm instance twice.
+        void Promise.resolve().then(() => {
+            if (disposed) return;
 
-        const inputDisposable = terminal.onData((data) => {
-            const sessionId = sessionIdRef.current;
-            if (!sessionId || statusRef.current !== 'connected') return;
-            invoke('write_terminal', {sessionId, data}).catch((writeError) => {
-                console.error('Failed to write to terminal:', writeError);
+            terminal = new Terminal({
+                cursorBlink: true,
+                fontSize: 15,
+                fontFamily: '"RedHatMonoVF", "RedHatMono", ui-monospace, SFMono-Regular, Menlo, monospace',
+                scrollback: 5000,
+                theme: TERMINAL_THEME,
             });
-        });
+            fitAddon = new FitAddon();
 
-        terminalRef.current = terminal;
-        fitAddonRef.current = fitAddon;
+            terminal.loadAddon(fitAddon);
+            terminal.open(host);
+            fitAddon.fit();
 
-        const animationFrame = window.requestAnimationFrame(() => {
-            try {
-                fitAddon.fit();
-            } catch {
-                // Ignore transient layout measurement errors.
-            }
+            inputDisposable = terminal.onData((data) => {
+                const sessionId = sessionIdRef.current;
+                if (!sessionId || statusRef.current !== 'connected') return;
+                invoke('write_terminal', {sessionId, data}).catch((writeError) => {
+                    console.error('Failed to write to terminal:', writeError);
+                });
+            });
+
+            terminalRef.current = terminal;
+            fitAddonRef.current = fitAddon;
+
+            animationFrame = window.requestAnimationFrame(() => {
+                if (disposed || !fitAddon) return;
+                try {
+                    fitAddon.fit();
+                } catch {
+                    // Ignore transient layout measurement errors.
+                }
+            });
+
+            setTerminalGeneration((generation) => generation + 1);
         });
 
         return () => {
-            window.cancelAnimationFrame(animationFrame);
-            inputDisposable.dispose();
-            terminal.dispose();
+            disposed = true;
+            if (animationFrame !== null) {
+                window.cancelAnimationFrame(animationFrame);
+            }
+            inputDisposable?.dispose();
+            terminal?.dispose();
             terminalRef.current = null;
             fitAddonRef.current = null;
         };
     }, [isRunning]);
 
-    useEffect(() => {
-        if (!isRunning || !containerName) {
+    // Run before paint when the tab becomes active so the shell starts as soon
+    // as the user clicks the Terminal tab; the hidden instance is pre-warmed
+    // while the container details pane is open on another tab.
+    useLayoutEffect(() => {
+        if (!active || !isRunning || !containerName) {
             changeStatus('idle');
             return;
         }
 
-        const terminal = terminalRef.current;
-        if (!terminal) return;
-
         let disposed = false;
-        let unlistenOutput: UnlistenFn | null = null;
-        let unlistenExit: UnlistenFn | null = null;
         let resizeTimer: number | null = null;
 
+        // Show connection feedback in the first paint after clicking the tab.
+        hasOutputRef.current = false;
+        setHasOutput(false);
+        changeStatus('connecting');
+        setError(null);
+
         const setup = async () => {
+            // Let StrictMode's cleanup run before starting a backend session.
+            await Promise.resolve();
+            if (disposed) return;
+
+            const terminal = terminalRef.current;
+            if (!terminal) return;
+
             terminal.reset();
-            changeStatus('connecting');
-            setError(null);
 
             const sessionId = createSessionId();
+            const onEvent = new Channel<TerminalEvent>();
 
-            try {
-                // Subscribe before starting the shell so its first prompt is not lost.
-                const [offOutput, offExit] = await Promise.all([
-                    listen<TerminalOutputPayload>('terminal_output', (event) => {
-                        if (event.payload.sessionId !== sessionIdRef.current) return;
-                        terminalRef.current?.write(decodeBase64(event.payload.data));
-                    }),
-                    listen<TerminalExitPayload>('terminal_exit', (event) => {
-                        if (event.payload.sessionId !== sessionIdRef.current) return;
-                        sessionIdRef.current = null;
+            onEvent.onmessage = (event) => {
+                if (disposed) return;
 
-                        if (event.payload.message) {
-                            const message = event.payload.message;
-                            terminalRef.current?.write(
-                                `\r\n\x1b[31m${message.replace(/\n/g, '\r\n')}\x1b[0m\r\n`,
-                            );
-                            setError(message);
-                            changeStatus('error');
-                        } else if (
-                            typeof event.payload.exitCode === 'number' &&
-                            event.payload.exitCode !== 0
-                        ) {
-                            terminalRef.current?.write(
-                                `\r\n\x1b[90m[process exited with code ${event.payload.exitCode}]\x1b[0m\r\n`,
-                            );
-                            changeStatus('exited');
-                        } else {
-                            terminalRef.current?.write('\r\n\x1b[90m[session ended]\x1b[0m\r\n');
-                            changeStatus('exited');
-                        }
-                    }),
-                ]);
-
-                if (disposed) {
-                    offOutput();
-                    offExit();
+                if (event.kind === 'output') {
+                    if (!hasOutputRef.current) {
+                        hasOutputRef.current = true;
+                        setHasOutput(true);
+                    }
+                    terminalRef.current?.write(decodeBase64(event.data));
                     return;
                 }
 
-                unlistenOutput = offOutput;
-                unlistenExit = offExit;
-                sessionIdRef.current = sessionId;
+                sessionIdRef.current = null;
 
+                if (event.message) {
+                    const message = event.message;
+                    terminalRef.current?.write(
+                        `\r\n\x1b[31m${message.replace(/\n/g, '\r\n')}\x1b[0m\r\n`,
+                    );
+                    setError(message);
+                    changeStatus('error');
+                } else if (
+                    typeof event.exitCode === 'number' &&
+                    event.exitCode !== 0
+                ) {
+                    terminalRef.current?.write(
+                        `\r\n\x1b[90m[process exited with code ${event.exitCode}]\x1b[0m\r\n`,
+                    );
+                    changeStatus('exited');
+                } else {
+                    terminalRef.current?.write('\r\n\x1b[90m[session ended]\x1b[0m\r\n');
+                    changeStatus('exited');
+                }
+            };
+
+            sessionIdRef.current = sessionId;
+
+            try {
                 fitAddonRef.current?.fit();
 
                 await invoke('start_terminal', {
@@ -206,6 +224,7 @@ const TerminalComponent: React.FC = () => {
                     containerName,
                     cols: terminal.cols,
                     rows: terminal.rows,
+                    onEvent,
                 });
 
                 if (disposed) {
@@ -283,8 +302,6 @@ const TerminalComponent: React.FC = () => {
             if (resizeTimer !== null) {
                 window.clearTimeout(resizeTimer);
             }
-            unlistenOutput?.();
-            unlistenExit?.();
 
             const sessionId = sessionIdRef.current;
             sessionIdRef.current = null;
@@ -294,7 +311,7 @@ const TerminalComponent: React.FC = () => {
                 });
             }
         };
-    }, [containerName, isRunning, reconnectKey, changeStatus]);
+    }, [active, containerName, isRunning, reconnectKey, terminalGeneration, changeStatus]);
 
     const reconnect = () => {
         setReconnectKey((key) => key + 1);
@@ -325,7 +342,9 @@ const TerminalComponent: React.FC = () => {
         exited: {label: 'Session ended', tone: 'muted'},
         error: {label: 'Terminal error', tone: 'danger'},
     };
-    const currentStatus = statusMeta[status];
+    const effectiveStatus: TerminalStatus = active && status === 'idle' ? 'connecting' : status;
+    const currentStatus = statusMeta[effectiveStatus];
+    const showConnectionLoader = !hasOutput && (effectiveStatus === 'connecting' || effectiveStatus === 'idle');
 
     return (
         <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-base-300 bg-base-100">
@@ -358,7 +377,7 @@ const TerminalComponent: React.FC = () => {
                         type="button"
                         className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-base-300 bg-base-100 px-2.5 text-[13px] font-medium text-base-content/65 transition hover:bg-base-200 hover:text-base-content disabled:pointer-events-none disabled:opacity-40"
                         onClick={reconnect}
-                        disabled={status === 'connecting'}
+                        disabled={effectiveStatus === 'connecting'}
                     >
                         <RotateCw className="size-3.5"/>
                         Reconnect
@@ -374,10 +393,19 @@ const TerminalComponent: React.FC = () => {
             )}
 
             <div
-                className="min-h-0 flex-1 bg-[#0b1220]"
+                className="relative min-h-0 flex-1 bg-[#0b1220]"
                 onClick={() => terminalRef.current?.focus()}
             >
                 <div ref={hostRef} className="terminal-host h-full w-full"/>
+                {showConnectionLoader && (
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-[#0b1220] text-slate-300">
+                        <span className="loading loading-spinner loading-md text-sky-400"/>
+                        <span className="text-[13px] font-medium text-slate-200">
+                            Connecting to container…
+                        </span>
+                        <span className="text-xs text-slate-500">Starting an interactive shell</span>
+                    </div>
+                )}
             </div>
         </div>
     );

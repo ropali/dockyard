@@ -6,7 +6,9 @@ use crate::state::AppState;
 pub fn cancel_stream(state: tauri::State<'_, AppState>, stream_type: String) {
     match stream_type.as_ref() {
         "stats" => state.cancel_stats.store(true, Ordering::Relaxed),
-        "logs" => state.cancel_logs.store(true, Ordering::Relaxed),
+        "logs" => {
+            state.log_stream_id.fetch_add(1, Ordering::Relaxed);
+        }
         _ => {}
     };
 

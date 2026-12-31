@@ -7,7 +7,7 @@ use futures_util::StreamExt;
 use serde::Serialize;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter};
+use tauri::ipc::Channel;
 use tokio::io::AsyncWriteExt;
 
 #[tauri::command]
@@ -18,31 +18,26 @@ pub fn get_available_terminals() -> Vec<String> {
         .collect()
 }
 
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct TerminalOutputPayload {
-    session_id: String,
-    data: String,
-}
-
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct TerminalExitPayload {
-    session_id: String,
-    exit_code: Option<i64>,
-    message: Option<String>,
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum TerminalEvent {
+    Output { data: String },
+    Exit {
+        exit_code: Option<i64>,
+        message: Option<String>,
+    },
 }
 
 /// Starts an interactive shell (bash when available, otherwise sh) inside a
-/// running container and streams its TTY output over Tauri events.
+/// running container and streams its TTY output over the provided channel.
 #[tauri::command]
 pub async fn start_terminal(
     state: tauri::State<'_, AppState>,
-    app_handle: AppHandle,
     session_id: String,
     container_name: String,
     cols: u16,
     rows: u16,
+    on_event: Channel<TerminalEvent>,
 ) -> Result<(), String> {
     let cols = if cols == 0 { 80 } else { cols };
     let rows = if rows == 0 { 24 } else { rows };
@@ -87,20 +82,6 @@ pub async fn start_terminal(
         return Err("Failed to attach to the terminal session".to_string());
     };
 
-    // Apply the initial terminal size now that the TTY exists.
-    if let Err(error) = docker
-        .resize_exec(
-            &exec.id,
-            ResizeExecOptions {
-                width: cols,
-                height: rows,
-            },
-        )
-        .await
-    {
-        eprintln!("Failed to resize exec TTY: {error}");
-    }
-
     let input = Arc::new(tokio::sync::Mutex::new(input));
     let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
 
@@ -119,11 +100,29 @@ pub async fn start_terminal(
         );
     }
 
+    // Apply the initial size in the background so shell startup and the first
+    // prompt are not blocked on the resize request.
+    let resize_docker = docker.clone();
+    let resize_exec_id = exec.id.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(error) = resize_docker
+            .resize_exec(
+                &resize_exec_id,
+                ResizeExecOptions {
+                    width: cols,
+                    height: rows,
+                },
+            )
+            .await
+        {
+            eprintln!("Failed to resize exec TTY: {error}");
+        }
+    });
+
     let sessions = Arc::clone(&state.terminal_sessions);
     let task_session_id = session_id.clone();
     let task_exec_id = exec.id.clone();
     let task_docker = docker.clone();
-    let task_app_handle = app_handle.clone();
 
     tauri::async_runtime::spawn(async move {
         let mut stream_error: Option<String> = None;
@@ -131,11 +130,10 @@ pub async fn start_terminal(
         while !cancel.load(Ordering::Relaxed) {
             match output.next().await {
                 Some(Ok(chunk)) => {
-                    let payload = TerminalOutputPayload {
-                        session_id: task_session_id.clone(),
+                    let sent = on_event.send(TerminalEvent::Output {
                         data: STANDARD.encode(chunk.into_bytes()),
-                    };
-                    if task_app_handle.emit("terminal_output", payload).is_err() {
+                    });
+                    if sent.is_err() {
                         break;
                     }
                 }
@@ -147,7 +145,6 @@ pub async fn start_terminal(
             }
         }
 
-        // Drop the stdin handle so the exec session can terminate cleanly.
         {
             let mut sessions = sessions.lock().await;
             let should_remove = sessions
@@ -165,14 +162,10 @@ pub async fn start_terminal(
             .ok()
             .and_then(|info| info.exit_code);
 
-        let _ = task_app_handle.emit(
-            "terminal_exit",
-            TerminalExitPayload {
-                session_id: task_session_id,
-                exit_code,
-                message: stream_error,
-            },
-        );
+        let _ = on_event.send(TerminalEvent::Exit {
+            exit_code,
+            message: stream_error,
+        });
     });
 
     Ok(())

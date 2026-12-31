@@ -15,6 +15,14 @@ const LogsViewer = ({ logs }: LogsViewerProps) => {
     const [isTextWrapped, setIsTextWrapped] = useState(false);
     const [scrollTo, setScrollTo] = useState(0);
 
+    if (logs.length === 0) {
+        return (
+            <div className="log-console flex h-full items-center justify-center text-sm text-base-content/45">
+                No logs to display.
+            </div>
+        );
+    }
+
     const toolbar = (
         <Toolbar className="w-full">
             <ToolbarContent className="flex w-full items-center gap-2 bg-transparent">

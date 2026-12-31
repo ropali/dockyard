@@ -41,7 +41,7 @@ export function TabBar<T extends string>({
     active,
     onChange,
 }: {
-    tabs: Array<{id: T; label: string}>;
+    tabs: Array<{id: T; label: string; onIntent?: () => void}>;
     active: T;
     onChange: (id: T) => void;
 }) {
@@ -55,6 +55,9 @@ export function TabBar<T extends string>({
                         type="button"
                         role="tab"
                         aria-selected={selected}
+                        onPointerEnter={tab.onIntent}
+                        onPointerDown={tab.onIntent}
+                        onFocus={tab.onIntent}
                         onClick={() => onChange(tab.id)}
                         className={`-mb-px shrink-0 border-b-2 px-3 pb-2.5 pt-2 text-sm font-medium transition-colors ${
                             selected
